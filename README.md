@@ -10,10 +10,10 @@ Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit dire
 Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
 sofort von selbst.
 
-> **Stand: Phase 3 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
-> bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop, der Kalender
-> zeigt Termine und Fälligkeiten, die Oberfläche ist Pixel-Art, und auf dem Dock
-> fährt eine Kuh Rollschuh. Es fehlt nur noch das Spotify-Panel.
+> **Alle geplanten Phasen sind abgeschlossen.** Tickets lassen sich im Browser
+> und in Neovim bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop,
+> der Kalender zeigt Termine und Fälligkeiten, Musik läuft im Panel über dem
+> Dock – und darauf fährt eine Kuh Rollschuh.
 
 ---
 
@@ -147,9 +147,8 @@ Die Navigation sitzt unten in einer Leiste, die sich wie das macOS-Dock verhält
 Symbol unter dem Mauszeiger wächst, die Nachbarn etwas weniger. Vergrößerte Symbole
 ragen bewusst **aus der Leiste heraus** statt abgeschnitten zu werden.
 
-- Links die Bereiche: **Tickets**, **Matrix**, **Kalender**,
-  **Musik** *(Phase 5)*, **Kuh**
-- Rechts, hinter einem Trenner: **neues Ticket** und **Töne an/aus**
+- Links die Bereiche: **Tickets**, **Matrix**, **Kalender**, **Kuh**
+- Rechts, hinter einem Trenner: **Musik**, **neues Ticket** und **Töne an/aus**
 
 Auf Geräten ohne echten Mauszeiger entfällt die Vergrößerung, dafür lässt sich die
 Leiste waagerecht schieben.
@@ -225,6 +224,22 @@ Verschiebst du einen Termin auf einen anderen Tag, **wandert die Datei mit** –
 der Dateiname beginnt mit dem Datum, und nur so bleibt `data/events/` von sich
 aus chronologisch sortiert. Der Titel-Teil des Namens bleibt dabei stehen, damit
 nicht jedes Speichern eine Datei umbenennt.
+
+### Musik
+
+Das Musik-Symbol im Dock klappt ein Panel mit dem offiziellen
+**Spotify-Embed** auf. Die Adresse kommt aus `spotifyPlaylist` in
+`data/settings.md` und wird mitverfolgt – änderst du sie in Neovim, wechselt
+der Player sofort. Kein API-Schlüssel, keine Anmeldung im Tool.
+
+Das Panel wird beim Zuklappen nur zusammengefaltet, nicht abgebaut: **Die
+Wiedergabe läuft weiter**, während du in Tickets, Matrix oder Kalender
+arbeitest. Genau deshalb ist Musik auch kein eigener Bereich – ein Wechsel
+würde den Player sonst jedes Mal neu starten.
+
+Aus der Adresse werden nur Typ und ID gelesen und gegen enge Muster geprüft;
+die Adresse fürs `iframe` baut das Tool danach selbst zusammen. Aus
+`settings.md` kann also nichts Ungeprüftes in die Seite gelangen.
 
 ### Töne
 
@@ -382,7 +397,7 @@ WimsicalProdutivityTool/
    │     ├─ tickets/          # Liste, Detail, CodeMirror-Editor
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
    │     ├─ calendar/         # Datumsmodell, Monat, Woche, Terminformular
-   │     └─ spotify
+   │     └─ spotify/          # Embed-Adresse und einklappbares Panel
    └─ public/
       ├─ favicon.png          # Pixel-Kuhkopf, generiert
       └─ sprites/             # generierte Pixel-Grafiken (eingecheckt)
@@ -434,7 +449,7 @@ Details in [`Assets/README.md`](Assets/README.md).
 | 1 | Pixel-Optik, Dock, Kuh, Tickets mit Vim-Editor und Vorschau | ✅ fertig |
 | 2 | Eisenhower-Matrix mit Drag & Drop, Favicon | ✅ fertig |
 | 3 | Kalender: Monat + Woche, fällige Tickets | ✅ fertig |
-| 5 | Spotify-Embed aus `settings.md` | offen |
+| 5 | Spotify-Embed aus `settings.md` | ✅ fertig |
 
 Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen und mit den Quadranten-Icons in
 Phase 2 abgeschlossen.

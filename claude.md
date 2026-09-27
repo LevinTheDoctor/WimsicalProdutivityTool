@@ -145,8 +145,10 @@ nicht verändern.
   ist die Vorlage. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`,
   hochskaliert mit `Image.NEAREST`. Die Quadranten-Icons und das Favicon kamen
   mit Phase 2 dazu.
-- **Phase 5 – Spotify:** Offizielles Spotify-Embed per `iframe`, Playlist-URL aus
-  `data/settings.md`, einklappbares Panel. Kein API-Key.
+- **Phase 5 – Spotify** ✔ Offizielles Embed per `iframe`, Playlist-URL aus
+  `data/settings.md`, einklappbares Panel über dem Dock. Kein API-Schlüssel.
+  Musik ist **kein Bereich**, sondern ein Schalter: Als eigene Ansicht bräche
+  die Wiedergabe bei jedem Wechsel ab.
 
 ## Fallstricke, die schon einmal weh getan haben
 
@@ -172,6 +174,14 @@ nicht verändern.
   gut einer Minute über hundert Dateien auf der Platte geworden.
 - **Uhrzeiten im YAML müssen in Anführungszeichen bleiben**, sonst liest YAML
   `09:30` als Zahl. Nur reine ISO-Daten werden beim Schreiben entquotet.
+- **`hostname.endsWith('spotify.com')` ist keine Domainprüfung** – darauf passt
+  auch `boesespotify.com`. Es muss die Domain selbst oder eine echte Subdomain sein.
+- **Ein `iframe` lädt nie, wenn es seine Adresse bekommt, bevor es gezeichnet
+  wurde.** Chrome hält es dann für unsichtbar und holt die Anfrage auch später
+  nicht nach. Dasselbe gilt für `loading="lazy"` in einem zugeklappten Kasten.
+  Lösung: Adresse erst nach zwei `requestAnimationFrame` setzen.
+- **`server.watch.ignored` in Vite ersetzt die Vorgaben**, statt sie zu ergänzen.
+  `node_modules` und `.git` müssen deshalb mit aufgeführt werden.
 
 ## Code-Stil
 
