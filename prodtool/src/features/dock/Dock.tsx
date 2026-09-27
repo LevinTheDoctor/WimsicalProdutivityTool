@@ -1,5 +1,6 @@
-import { useState, useRef } from 'react'
+import { useRef } from 'react'
 import { ANSICHTEN, ANSICHT_TITEL, type Ansicht } from '../../shared/ansichten.ts'
+import { useMediaQuery } from '../../shared/useMediaQuery.ts'
 import { spiele } from '../../shared/sound.ts'
 import { Kuh } from '../mascot/Kuh.tsx'
 import { DockSymbol } from './DockSymbol.tsx'
@@ -29,13 +30,15 @@ export function Dock({
 }: DockProps) {
   const leisteRef = useRef<HTMLDivElement | null>(null)
 
-  // Vergrößern nur dort, wo es Sinn ergibt: mit einem echten Zeigegerät und
-  // wenn keine reduzierte Bewegung gewünscht ist. Auf Touch gibt es kein
-  // Hover, dort bliebe die Leiste sonst in einem halb vergrößerten Zustand.
-  const [zeigergeraet] = useState(
-    () => window.matchMedia('(hover: hover) and (pointer: fine)').matches,
-  )
-  const vergroessert = bewegungErlaubt && zeigergeraet
+  // Vergrößern nur dort, wo es Sinn ergibt:
+  // - mit einem echten Zeigegerät (auf Touch gibt es kein Hover, die Leiste
+  //   bliebe sonst in einem halb vergrößerten Zustand hängen),
+  // - ab einer Mindestbreite. Denn beim Vergrößern darf die Leiste nicht
+  //   scrollen, und in einem sehr schmalen Fenster liefen die Symbole sonst
+  //   seitlich aus dem Bild heraus und wären nicht mehr erreichbar.
+  const zeigergeraet = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const breitGenug = useMediaQuery('(min-width: 640px)')
+  const vergroessert = bewegungErlaubt && zeigergeraet && breitGenug
 
   const { registriere, beiMausbewegung, beiVerlassen } = useDockVergroesserung(
     vergroessert,

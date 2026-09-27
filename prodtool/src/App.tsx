@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './shared/api.ts'
 import { ANSICHT_TITEL, type Ansicht } from './shared/ansichten.ts'
 import { setzeToene } from './shared/sound.ts'
+import { useMediaQuery } from './shared/useMediaQuery.ts'
 import { CalendarPanel } from './features/calendar/CalendarPanel.tsx'
 import { Dock } from './features/dock/Dock.tsx'
 import { EisenhowerPanel } from './features/eisenhower/EisenhowerPanel.tsx'
@@ -17,15 +18,12 @@ import { useTickets } from './features/tickets/useTickets.ts'
  * Inhaltsbereich lässt unten so viel Luft, dass beide nichts verdecken.
  */
 
-/** Einmal auslesen: Wer Bewegung reduziert haben will, bekommt keine. */
-function bewegungErlaubtVorgabe(): boolean {
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 export default function App() {
   const [ansicht, setAnsicht] = useState<Ansicht>('tickets')
   const [toeneAn, setToeneAn] = useState(true)
-  const [bewegungErlaubt] = useState(bewegungErlaubtVorgabe)
+  // Wer im Betriebssystem „Bewegung reduzieren" einschaltet, soll das sofort
+  // sehen – deshalb wird die Abfrage mitgehört und nicht nur einmal gelesen.
+  const bewegungErlaubt = !useMediaQuery('(prefers-reduced-motion: reduce)')
 
   // Der Ticket-Zustand liegt hier oben, weil das Dock ebenfalls ein Ticket
   // anlegen können soll.
