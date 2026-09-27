@@ -1,7 +1,7 @@
 import path from 'node:path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import type { StreamBereich, StreamEvent } from '../shared/types.ts'
-import { DATA_DIR, EVENTS_DIR, TICKETS_DIR } from './paths.ts'
+import { DATA_DIR, EVENTS_DIR, LINKS_DIR, TICKETS_DIR } from './paths.ts'
 
 /**
  * Live-Sync: beobachtet `data/` und meldet Änderungen an alle offenen
@@ -25,6 +25,7 @@ function bereichFuer(pfad: string): StreamBereich | null {
   const verzeichnis = path.dirname(path.resolve(pfad))
   if (verzeichnis === TICKETS_DIR) return 'tickets'
   if (verzeichnis === EVENTS_DIR) return 'events'
+  if (verzeichnis === LINKS_DIR) return 'links'
   if (verzeichnis === DATA_DIR && path.basename(pfad) === 'settings.md') return 'settings'
   return null
 }

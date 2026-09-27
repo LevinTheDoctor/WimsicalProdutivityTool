@@ -9,8 +9,9 @@ import {
   type CalendarEvent,
   type Ticket,
 } from '../shared/types.ts'
-import { DATA_DIR, EVENTS_DIR, TICKETS_DIR } from './paths.ts'
+import { DATA_DIR, EVENTS_DIR, LINKS_DIR, TICKETS_DIR } from './paths.ts'
 import * as EventRepository from './repositories/EventRepository.ts'
+import * as LinkRepository from './repositories/LinkRepository.ts'
 import * as SettingsRepository from './repositories/SettingsRepository.ts'
 import * as TicketRepository from './repositories/TicketRepository.ts'
 import { anmelden, starteWatcher } from './watcher.ts'
@@ -209,7 +210,95 @@ app.get('/api/events/:id', async (c) => {
   return event === null ? c.json({ fehler: 'Nicht gefunden' }, 404) : c.json(event)
 })
 
+// --- Links -------------------------------------------------------------------
+
+/** Nur Web-Adressen; `javascript:` und Konsorten haben hier nichts zu suchen. */
+const webAdresse = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2000)
+  .refine(
+    (wert) => {
+      try {
+        const protokoll = new URL(wert).protocol
+        return protokoll === 'http:' || protokoll === 'https:'
+      } catch {
+        return false
+      }
+    },
+    { message: 'Nur http- und https-Adressen sind erlaubt' },
+  )
+
+const LINK_FELDER = {
+  titel: z.string().trim().min(1).max(200),
+  url: webAdresse,
+  tags: z.array(z.string().trim().min(1)).max(20),
+  body: z.string().max(200_000),
+}
+
+const neuerLinkSchema = z.object({
+  titel: LINK_FELDER.titel,
+  url: LINK_FELDER.url,
+  tags: LINK_FELDER.tags.default([]),
+  body: LINK_FELDER.body.default(''),
+})
+
+const linkAenderungSchema = z.object({
+  titel: LINK_FELDER.titel.optional(),
+  url: LINK_FELDER.url.optional(),
+  tags: LINK_FELDER.tags.optional(),
+  body: LINK_FELDER.body.optional(),
+})
+
+app.get('/api/links', async (c) => c.json(await LinkRepository.alle()))
+
+app.post('/api/links', async (c) => {
+  const ergebnis = neuerLinkSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+
+  const heute = new Date().toISOString().slice(0, 10)
+  return c.json(await LinkRepository.anlegen({ erstellt: heute, ...ergebnis.data }), 201)
+})
+
+app.patch('/api/links/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!LinkRepository.LINK_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Link-ID' }, 400)
+  }
+  const ergebnis = linkAenderungSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+
+  const aktualisiert = await LinkRepository.aktualisieren(id, ergebnis.data)
+  return aktualisiert === null
+    ? c.json({ fehler: 'Nicht gefunden' }, 404)
+    : c.json(aktualisiert)
+})
+
+app.delete('/api/links/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!LinkRepository.LINK_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Link-ID' }, 400)
+  }
+  const geloescht = await LinkRepository.loeschen(id)
+  return geloescht ? c.body(null, 204) : c.json({ fehler: 'Nicht gefunden' }, 404)
+})
+
+// --- Einstellungen -----------------------------------------------------------
+
+const settingsAenderungSchema = z.object({
+  sounds: z.boolean().optional(),
+  kuhSachen: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+  spotifyPlaylist: z.string().trim().max(500).nullish(),
+})
+
 app.get('/api/settings', async (c) => c.json(await SettingsRepository.laden()))
+
+app.patch('/api/settings', async (c) => {
+  const ergebnis = settingsAenderungSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+  return c.json(await SettingsRepository.speichern(ergebnis.data))
+})
 
 /**
  * Server-Sent Events: hält die Verbindung offen und schiebt bei jeder
@@ -247,7 +336,7 @@ app.get('/api/stream', (c) => {
 /** Legt die Datenverzeichnisse an, falls sie beim ersten Start noch fehlen. */
 async function stelleDatenverzeichnisseSicher(): Promise<void> {
   // `recursive: true` ist idempotent – kein Fehler, wenn der Ordner existiert.
-  for (const verzeichnis of [DATA_DIR, TICKETS_DIR, EVENTS_DIR]) {
+  for (const verzeichnis of [DATA_DIR, TICKETS_DIR, EVENTS_DIR, LINKS_DIR]) {
     await mkdir(verzeichnis, { recursive: true })
   }
 }

@@ -1,7 +1,10 @@
 import type {
   CalendarEvent,
   CalendarEventAenderung,
+  Link,
+  LinkAenderung,
   Settings,
+  SettingsAenderung,
   Ticket,
   TicketAenderung,
 } from '../../shared/types.ts'
@@ -53,6 +56,12 @@ async function anfrage<T>(pfad: string, init?: RequestInit): Promise<T> {
 /** Felder, die beim Anlegen eines Tickets mitgegeben werden dürfen. */
 export type NeuesTicket = Partial<Omit<Ticket, 'id' | 'erstellt'>> & { titel: string }
 
+/** Beim Anlegen eines Links sind Titel und Adresse Pflicht. */
+export type NeuerLink = Partial<Omit<Link, 'id' | 'erstellt'>> & {
+  titel: string
+  url: string
+}
+
 /** Beim Anlegen eines Termins sind Titel und Datum Pflicht. */
 export type NeuerTermin = Partial<Omit<CalendarEvent, 'id'>> & {
   titel: string
@@ -82,5 +91,20 @@ export const api = {
     }),
   terminLoeschen: (id: string) =>
     anfrage<null>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  links: () => anfrage<Link[]>('/links'),
+  linkAnlegen: (link: NeuerLink) =>
+    anfrage<Link>('/links', { method: 'POST', body: JSON.stringify(link) }),
+  linkAendern: (id: string, aenderung: LinkAenderung) =>
+    anfrage<Link>(`/links/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(aenderung),
+    }),
+  linkLoeschen: (id: string) =>
+    anfrage<null>(`/links/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   settings: () => anfrage<Settings>('/settings'),
+  settingsAendern: (aenderung: SettingsAenderung) =>
+    anfrage<Settings>('/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(aenderung),
+    }),
 }

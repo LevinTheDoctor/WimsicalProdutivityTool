@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Settings } from '../../shared/types.ts'
+import type { Settings, SettingsAenderung } from '../../shared/types.ts'
 import { api } from './api.ts'
 import { useStream } from './useStream.ts'
 
 /** Vorgabe, solange nichts geladen ist oder das Backend nicht antwortet. */
-const VORGABE: Settings = { sounds: true }
+const VORGABE: Settings = { sounds: true, kuhSachen: [] }
 
 /**
  * Lädt `data/settings.md` und hält es über den Live-Sync aktuell.
@@ -12,7 +12,13 @@ const VORGABE: Settings = { sounds: true }
  * Damit wirkt sich eine in Neovim geänderte Playlist-URL sofort aus – der
  * `settings`-Kanal des Streams lag seit Phase 0 ungenutzt bereit.
  */
-export function useSettings(): Settings {
+export interface SettingsZugriff {
+  settings: Settings
+  /** Schreibt in `data/settings.md` zurück; der Live-Sync zieht danach nach. */
+  speichern: (aenderung: SettingsAenderung) => Promise<void>
+}
+
+export function useSettings(): SettingsZugriff {
   const [settings, setSettings] = useState<Settings>(VORGABE)
 
   const laden = useCallback(async () => {
@@ -30,5 +36,12 @@ export function useSettings(): Settings {
 
   useStream('settings', () => void laden())
 
-  return settings
+  const speichern = useCallback(async (aenderung: SettingsAenderung) => {
+    // Sofort übernehmen, damit die Oberfläche nicht auf die Platte wartet;
+    // der Live-Sync bestätigt gleich darauf.
+    setSettings((vorher) => ({ ...vorher, ...aenderung, spotifyPlaylist: vorher.spotifyPlaylist }))
+    setSettings(await api.settingsAendern(aenderung))
+  }, [])
+
+  return { settings, speichern }
 }

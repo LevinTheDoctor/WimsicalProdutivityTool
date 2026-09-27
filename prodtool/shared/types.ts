@@ -72,12 +72,47 @@ export interface TicketAenderung {
   body?: string
 }
 
+/**
+ * Ein gespeicherter Link entspricht `data/links/hono-doku.md`.
+ * Der Dateiname ohne `.md` ist die ID.
+ */
+export interface Link {
+  id: string
+  titel: string
+  url: string
+  tags: string[]
+  /** ISO-Datum `YYYY-MM-DD` des Anlegens. */
+  erstellt: string
+  /** Freie Notizen als Markdown. */
+  body: string
+}
+
+/** Teiländerung an einem Link; `null` löscht ein optionales Feld. */
+export interface LinkAenderung {
+  titel?: string
+  url?: string
+  tags?: string[]
+  body?: string
+}
+
+/** Was die Kuh gerade trägt. Die Namen kommen aus `sprites/kuh.json`. */
+export type Anziehsache = string
+
 /** Einstellungen aus `data/settings.md` (Frontmatter). */
 export interface Settings {
   /** Vollständige Spotify-Playlist-URL, wird in ein Embed umgewandelt. */
   spotifyPlaylist?: string
   /** Globaler Schalter für die Oberflächen-Töne. */
   sounds: boolean
+  /** Welche Anziehsachen die Kuh trägt. */
+  kuhSachen: Anziehsache[]
+}
+
+/** Teiländerung an den Einstellungen. */
+export interface SettingsAenderung {
+  spotifyPlaylist?: string | null
+  sounds?: boolean
+  kuhSachen?: Anziehsache[]
 }
 
 /**
@@ -94,7 +129,7 @@ export interface CalendarEventAenderung {
 }
 
 /** Welche Datenquelle sich geändert hat – Nutzlast der SSE-Nachrichten. */
-export const STREAM_BEREICHE = ['tickets', 'events', 'settings'] as const
+export const STREAM_BEREICHE = ['tickets', 'events', 'links', 'settings'] as const
 export type StreamBereich = (typeof STREAM_BEREICHE)[number]
 
 /**

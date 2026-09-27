@@ -8,7 +8,10 @@
 // Musik steht bewusst **nicht** hier: Es ist kein Bereich, sondern ein
 // einklappbares Panel über dem Dock. Als eigener Bereich würde die Wiedergabe
 // bei jedem Wechsel abbrechen.
-export const ANSICHTEN = ['tickets', 'matrix', 'kalender', 'kuh'] as const
+//
+// Die Kuh ebenfalls nicht: Sie sitzt ohnehin immer sichtbar auf dem Dock, und
+// angezogen wird sie per Klick auf sie selbst.
+export const ANSICHTEN = ['tickets', 'matrix', 'kalender', 'links'] as const
 export type Ansicht = (typeof ANSICHTEN)[number]
 
 /** Beschriftung im Dock-Tooltip. Der Icon-Dateiname ist gleich dem Schlüssel. */
@@ -16,5 +19,5 @@ export const ANSICHT_TITEL: Record<Ansicht, string> = {
   tickets: 'Tickets',
   matrix: 'Matrix',
   kalender: 'Kalender',
-  kuh: 'Kuh',
+  links: 'Links',
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import type { Settings } from '../../shared/types.ts'
+import type { Settings, SettingsAenderung } from '../../shared/types.ts'
 import { SETTINGS_DATEI } from '../paths.ts'
-import { lesen } from './markdown.ts'
+import { lesen, schreiben } from './markdown.ts'
 
 /**
  * Repository für `data/settings.md`. Eine einzelne Datei, deshalb ohne IDs und
@@ -19,6 +19,9 @@ function istSpotifyHost(hostname: string): boolean {
   return klein === 'spotify.com' || klein.endsWith('.spotify.com')
 }
 
+/** Fällt hierauf zurück, wenn die Datei fehlt oder unlesbar ist. */
+const VORGABE: Settings = { sounds: true, kuhSachen: [] }
+
 const settingsFrontmatter = z.object({
   // Nur echte Spotify-Links zulassen; alles andere wird verworfen statt eingebettet.
   spotifyPlaylist: z
@@ -30,6 +33,12 @@ const settingsFrontmatter = z.object({
     .optional()
     .catch(undefined),
   sounds: z.boolean().catch(true),
+  // Was die Kuh trägt. Unbekannte Namen stören nicht – das Frontend zeigt
+  // nur, was es als Sprite auch wirklich gibt.
+  kuhSachen: z
+    .union([z.array(z.string()), z.string()])
+    .transform((wert) => (Array.isArray(wert) ? wert : [wert]))
+    .catch([]),
 })
 
 /** Fällt auf sinnvolle Vorgaben zurück, wenn die Datei fehlt oder kaputt ist. */
@@ -39,11 +48,41 @@ export async function laden(): Promise<Settings> {
     const ergebnis = settingsFrontmatter.safeParse(daten)
     if (!ergebnis.success) {
       console.warn('[settings] Frontmatter ungültig:', z.prettifyError(ergebnis.error))
-      return { sounds: true }
+      return VORGABE
     }
     return ergebnis.data
   } catch {
     // Datei fehlt – das Tool bleibt trotzdem benutzbar.
-    return { sounds: true }
+    return VORGABE
   }
+}
+
+/**
+ * Schreibt geänderte Einstellungen zurück.
+ *
+ * Der Markdown-Text unter dem Frontmatter – die Erklärungen zu den Feldern –
+ * bleibt dabei erhalten; geschrieben werden nur die Felder selbst.
+ */
+export async function speichern(aenderung: SettingsAenderung): Promise<Settings> {
+  const vorhanden = await laden()
+  let body = ''
+  try {
+    body = (await lesen(SETTINGS_DATEI)).body
+  } catch {
+    // Datei fehlt noch – dann entsteht sie jetzt.
+  }
+
+  const neu: Settings = { ...vorhanden }
+  if (aenderung.sounds !== undefined) neu.sounds = aenderung.sounds
+  if (aenderung.kuhSachen !== undefined) neu.kuhSachen = aenderung.kuhSachen
+  if (aenderung.spotifyPlaylist !== undefined) {
+    if (aenderung.spotifyPlaylist === null) delete neu.spotifyPlaylist
+    else neu.spotifyPlaylist = aenderung.spotifyPlaylist
+  }
+
+  const daten: Record<string, unknown> = { sounds: neu.sounds, kuhSachen: neu.kuhSachen }
+  if (neu.spotifyPlaylist !== undefined) daten.spotifyPlaylist = neu.spotifyPlaylist
+
+  await schreiben(SETTINGS_DATEI, daten, body)
+  return neu
 }

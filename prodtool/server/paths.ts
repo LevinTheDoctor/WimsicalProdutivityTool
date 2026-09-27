@@ -17,6 +17,7 @@ export const PROJEKT_WURZEL = path.resolve(serverVerzeichnis, '..')
 export const DATA_DIR = path.join(PROJEKT_WURZEL, 'data')
 export const TICKETS_DIR = path.join(DATA_DIR, 'tickets')
 export const EVENTS_DIR = path.join(DATA_DIR, 'events')
+export const LINKS_DIR = path.join(DATA_DIR, 'links')
 export const SETTINGS_DATEI = path.join(DATA_DIR, 'settings.md')
 
 /** Wird geworfen, wenn ein Dateiname das Datenverzeichnis verlassen würde. */
