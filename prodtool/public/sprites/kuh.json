@@ -1,0 +1,27 @@
+{
+  "frameBreite": 28,
+  "frameHoehe": 24,
+  "faktor": 4,
+  "zustaende": {
+    "idle": {
+      "datei": "kuh-idle.png",
+      "frames": 2,
+      "fps": 2
+    },
+    "rollen": {
+      "datei": "kuh-rollen.png",
+      "frames": 4,
+      "fps": 8
+    },
+    "freuen": {
+      "datei": "kuh-freuen.png",
+      "frames": 4,
+      "fps": 10
+    },
+    "schlafen": {
+      "datei": "kuh-schlafen.png",
+      "frames": 2,
+      "fps": 1
+    }
+  }
+}
