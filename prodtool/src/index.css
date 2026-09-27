@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 /*
- * Dracula-Farbschema als Tailwind-Theme.
+ * Dracula-Farbschema plus Pixel-Designsprache.
  *
- * `@theme` ist der Tailwind-v4-Weg, eigene Design-Tokens zu definieren: aus
+ * `@theme` ist der Tailwind-v4-Weg für eigene Design-Tokens: aus
  * `--color-hintergrund` erzeugt Tailwind automatisch `bg-hintergrund`,
  * `text-hintergrund`, `border-hintergrund` usw. Dadurch steht die Palette an
  * genau einer Stelle und taucht nirgends als Hex-Wert im JSX auf.
@@ -25,12 +25,12 @@
   --font-pixel: 'Press Start 2P', 'Courier New', monospace;
   --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
+
+  /* Kantenbreite aller Pixel-Rahmen. Vier echte Bildschirmpixel wirken bei
+     einem 4-fach hochskalierten Sprite wie genau ein Sprite-Pixel. */
+  --kante: 4px;
 }
 
-/*
- * Grundlayout. Dark ist der einzige Modus – `color-scheme` sorgt dafür, dass
- * auch Scrollbalken und Formularelemente des Browsers dunkel gerendert werden.
- */
 :root {
   color-scheme: dark;
 }
@@ -44,29 +44,108 @@ body,
 body {
   margin: 0;
   background-color: var(--color-hintergrund);
+  /* Sehr schwaches Punktraster: gibt der Fläche Textur, ohne abzulenken.
+     Zwei gekreuzte Verläufe erzeugen das Gitter ohne Bilddatei. */
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgb(255 255 255 / 2%) 0 1px,
+      transparent 1px 8px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 2%) 0 1px,
+      transparent 1px 8px
+    );
   color: var(--color-text);
   font-family: var(--font-sans);
-  /* Fließtext bleibt bewusst in einer gut lesbaren Schrift – die Pixel-Schrift
-     ist Überschriften und Akzenten vorbehalten, damit das Tool ruhig bleibt. */
+  /* Flie\00DFtext bleibt bewusst in einer gut lesbaren Schrift – die Pixel-Schrift
+     ist Überschriften, Knöpfen und Marken vorbehalten. */
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Pixel-Grafiken dürfen beim Hochskalieren nicht weichgezeichnet werden. */
+/* --- Pixel-Bausteine ------------------------------------------------------ */
+
+/* Pixel-Grafiken dürfen beim Skalieren nicht weichgezeichnet werden. */
 @utility pixelig {
   image-rendering: pixelated;
 }
 
-/* Dezenter Fokusring in Akzentfarbe – Tastaturbedienung bleibt sichtbar. */
+/*
+ * Chunky Rahmen mit abgeschnittenen Ecken.
+ *
+ * Statt `border` werden vier versetzte `box-shadow`-Kanten gestapelt. Weil
+ * jede Kante nur waagerecht oder senkrecht versetzt ist, bleiben die vier
+ * Ecken frei – genau der abgetreppte Umriss, den Pixel-Art hat. Die Farbe
+ * kommt aus `--rahmen`, damit dieselbe Utility überall funktioniert.
+ */
+@utility pixelrahmen {
+  --rahmen: var(--color-zeile);
+  box-shadow:
+    0 calc(-1 * var(--kante)) 0 0 var(--rahmen),
+    0 var(--kante) 0 0 var(--rahmen),
+    calc(-1 * var(--kante)) 0 0 0 var(--rahmen),
+    var(--kante) 0 0 0 var(--rahmen);
+}
+
+/* Dieselbe Idee eine Stufe breiter – für das Dock, das kräftiger wirken soll. */
+@utility pixelrahmen-dick {
+  --rahmen: var(--color-lila);
+  box-shadow:
+    0 calc(-2 * var(--kante)) 0 0 var(--rahmen),
+    0 calc(2 * var(--kante)) 0 0 var(--rahmen),
+    calc(-2 * var(--kante)) 0 0 0 var(--rahmen),
+    var(--kante) 0 0 0 var(--rahmen),
+    calc(-1 * var(--kante)) calc(-1 * var(--kante)) 0 0 var(--rahmen),
+    var(--kante) calc(-1 * var(--kante)) 0 0 var(--rahmen),
+    calc(-1 * var(--kante)) var(--kante) 0 0 var(--rahmen),
+    var(--kante) var(--kante) 0 0 var(--rahmen);
+}
+
+/* Gestufte Rundung: zwei eingerückte Pseudo-Elemente kappen die Ecken, so
+   entsteht die Pill-Form aus dem Entwurf – aber in Stufen statt weich. */
+@utility pixelpille {
+  position: relative;
+  border-radius: 0;
+}
+
+@utility schriftpixel {
+  font-family: var(--font-pixel);
+  /* Press Start 2P läuft sehr breit; etwas negative Laufweite hält
+     Überschriften beisammen, ohne die Lesbarkeit zu verlieren. */
+  letter-spacing: -0.03em;
+  line-height: 1.8;
+}
+
+/* --- Bedienbarkeit -------------------------------------------------------- */
+
+/* Kräftiger, eckiger Fokusring – Tastaturbedienung bleibt deutlich sichtbar. */
 :focus-visible {
-  outline: 2px solid var(--color-lila);
-  outline-offset: 2px;
+  outline: var(--kante) solid var(--color-lila);
+  outline-offset: var(--kante);
+}
+
+/* Pixel-Art-Bewegung rastert: `steps()` statt weicher Übergänge. */
+@keyframes wippen {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@utility wippt {
+  animation: wippen 0.6s steps(2, jump-none) infinite;
 }
 
 /*
  * Barrierefreiheit: Wer Bewegung reduziert haben möchte, bekommt keine
- * Animationen. Dieselbe Abfrage wertet auch die Kuh-Zustandsmaschine aus.
+ * Animationen. Dieselbe Abfrage werten auch die Kuh-Zustandsmaschine und die
+ * Dock-Vergrößerung aus.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -76,4 +155,96 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * Markdown-Vorschau.
+ *
+ * Tailwinds Preflight setzt Überschriften, Listen und Zitate auf null zurück –
+ * für die Vorschau brauchen sie ihre Auszeichnung zurück. Bewusst in der
+ * lesbaren Schrift: Hier steht der eigentliche Inhalt.
+ */
+.markdown {
+  color: var(--color-text);
+}
+
+.markdown > * + * {
+  margin-top: 0.75em;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  font-family: var(--font-pixel);
+  letter-spacing: -0.03em;
+  line-height: 1.8;
+  color: var(--color-lila);
+}
+
+.markdown h1 {
+  font-size: 12px;
+}
+
+.markdown h2 {
+  font-size: 10px;
+}
+
+.markdown h3 {
+  font-size: 9px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.5em;
+}
+
+.markdown ul {
+  list-style: square;
+}
+
+.markdown ol {
+  list-style: decimal;
+}
+
+.markdown a {
+  color: var(--color-cyan);
+  text-decoration: underline;
+}
+
+.markdown code {
+  background-color: var(--color-zeile);
+  padding: 0 0.3em;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  background-color: var(--color-zeile);
+  padding: 0.75em;
+}
+
+.markdown pre code {
+  padding: 0;
+}
+
+.markdown blockquote {
+  border-left: var(--kante) solid var(--color-gedimmt);
+  padding-left: 0.75em;
+  color: var(--color-gedimmt);
+}
+
+.markdown table {
+  border-collapse: collapse;
+}
+
+.markdown th,
+.markdown td {
+  border: 2px solid var(--color-zeile);
+  padding: 0.25em 0.6em;
+  text-align: left;
+}
+
+.markdown input[type='checkbox'] {
+  margin-right: 0.4em;
 }

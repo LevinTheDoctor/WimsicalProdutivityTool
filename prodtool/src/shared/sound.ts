@@ -8,7 +8,14 @@
  */
 
 /** Die verfügbaren Klänge und ihre Charakteristik. */
-type Klang = 'klick' | 'erledigt' | 'fehler' | 'verschoben'
+type Klang =
+  | 'klick'
+  | 'hover'
+  | 'erledigt'
+  | 'fehler'
+  | 'verschoben'
+  | 'speichern'
+  | 'muh'
 
 interface KlangProfil {
   /** Tonhöhen in Hertz, nacheinander gespielt. */
@@ -29,6 +36,13 @@ const PROFILE: Record<Klang, KlangProfil> = {
   fehler: { frequenzen: [330, 220], dauer: 0.09, lautstaerke: 0.06, typ: 'sawtooth' },
   // Weicher Doppelton beim Verschieben in der Matrix.
   verschoben: { frequenzen: [520, 700], dauer: 0.05, lautstaerke: 0.05, typ: 'triangle' },
+  // Sehr leiser Hauch beim Überstreichen eines Dock-Symbols. Bewusst kaum
+  // hörbar – das Dock wird oft überfahren, ein lauter Ton nervte sofort.
+  hover: { frequenzen: [1200], dauer: 0.025, lautstaerke: 0.02, typ: 'triangle' },
+  // Kurze Bestätigung beim Speichern.
+  speichern: { frequenzen: [780, 1040], dauer: 0.05, lautstaerke: 0.05, typ: 'square' },
+  // Die Kuh sagt Muh: ein tiefer, abfallender Ton.
+  muh: { frequenzen: [200, 160], dauer: 0.16, lautstaerke: 0.07, typ: 'sawtooth' },
 }
 
 /** Globaler Schalter, gespeist aus `data/settings.md`. */

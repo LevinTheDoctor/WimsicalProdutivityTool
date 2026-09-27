@@ -1,8 +1,8 @@
-import type { IconType } from 'react-icons'
 import type { ReactNode } from 'react'
 
 interface PlatzhalterProps {
-  icon: IconType
+  /** Dateiname ohne Endung in `public/sprites/icons/`. */
+  icon: string
   titel: string
   phase: string
   children: ReactNode
@@ -11,16 +11,22 @@ interface PlatzhalterProps {
 /**
  * Einheitliche Platzhalter-Karte für noch nicht gebaute Features.
  *
- * Bewusst eine gemeinsame Komponente statt fünf ähnlicher Dateien: Der Aufbau
- * ist überall gleich, nur Icon, Titel und Text unterscheiden sich (DRY).
+ * Bewusst eine gemeinsame Komponente statt mehrerer ähnlicher Dateien: Der
+ * Aufbau ist überall gleich, nur Icon, Titel und Text unterscheiden sich.
  */
-export function Platzhalter({ icon: Icon, titel, phase, children }: PlatzhalterProps) {
+export function Platzhalter({ icon, titel, phase, children }: PlatzhalterProps) {
   return (
-    <section className="rounded-lg border border-zeile bg-flaeche p-6">
-      <header className="mb-3 flex items-center gap-3">
-        <Icon aria-hidden className="size-6 text-lila" />
-        <h2 className="font-pixel text-sm text-text">{titel}</h2>
-        <span className="ml-auto rounded border border-gedimmt px-2 py-0.5 text-xs text-gedimmt">
+    <section className="pixelrahmen m-1 bg-flaeche p-6">
+      <header className="mb-4 flex items-center gap-3">
+        <img
+          src={`/sprites/icons/${icon}-aktiv.png`}
+          alt=""
+          width={24}
+          height={24}
+          className="pixelig size-6"
+        />
+        <h2 className="schriftpixel text-[10px] text-text">{titel}</h2>
+        <span className="schriftpixel ml-auto bg-zeile px-2 py-1 text-[8px] text-gedimmt">
           {phase}
         </span>
       </header>
