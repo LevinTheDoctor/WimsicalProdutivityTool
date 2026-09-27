@@ -63,7 +63,8 @@ WimsicalProdutivityTool/
    │     ├─ mascot/           # Kuh: Zustandsmaschine + Sprite-Animation
    │     ├─ tickets/          # Liste, Detail, Markdown-Editor
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
-   │     └─ calendar, spotify
+   │     ├─ calendar/         # Modell, Monats- und Wochenansicht, Formular
+   │     └─ spotify
    └─ data/
       ├─ tickets/             # T-0001-kurztitel.md
       ├─ events/              # 2026-10-02-kurztitel.md
@@ -134,9 +135,11 @@ nicht verändern.
   Drag & Drop (`@dnd-kit/core`). Das `PATCH` läuft optimistisch: Die Karte liegt
   sofort am Ziel, bei einem Fehler wird genau dieses Ticket zurückgesetzt und
   eine Meldung gezeigt. Pixel-Icons für die Felder, Favicon als Kuhkopf.
-- **Phase 3 – Kalender:** Eigene Monats- und Wochenansicht (keine große
-  Kalender-Library), Termine anlegen/bearbeiten, fällige Tickets werden mit
-  angezeigt. Woche beginnt Montag.
+- **Phase 3 – Kalender** ✔ Eigene Monats- und Wochenansicht (keine große
+  Kalender-Library), Woche beginnt montags über die Locale `de`. Termine
+  anlegen, bearbeiten, löschen; fällige Tickets erscheinen mit. Verschiebt sich
+  das Datum, wandert die Datei mit, damit `data/events/` chronologisch sortiert
+  bleibt.
 - **Phase 4 – Pixel-Kuh** ✔ vorgezogen nach Phase 1. `cow_sprites.py` erzeugt die
   Kuh aus einem Zeichenraster (ein Zeichen = eine Palettenfarbe), `reference/kuh.png`
   ist die Vorlage. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`,
@@ -164,6 +167,11 @@ nicht verändern.
   sonst kaum zuverlässig zu treffen.
 - **Rollback nur für das betroffene Ticket**, nicht für die ganze Liste: Sonst
   verwirft man eine Live-Sync-Aktualisierung, die zwischenzeitlich eingetroffen ist.
+- **Anlege-Aktionen brauchen eine Sperre.** Hält man Enter auf einer fokussierten
+  Schaltfläche gedrückt, wiederholt der Browser den Klick – einmal sind daraus in
+  gut einer Minute über hundert Dateien auf der Platte geworden.
+- **Uhrzeiten im YAML müssen in Anführungszeichen bleiben**, sonst liest YAML
+  `09:30` als Zahl. Nur reine ISO-Daten werden beim Schreiben entquotet.
 
 ## Code-Stil
 

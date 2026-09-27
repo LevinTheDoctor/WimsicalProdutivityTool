@@ -10,10 +10,10 @@ Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit dire
 Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
 sofort von selbst.
 
-> **Stand: Phase 2 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
-> bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop, die Oberfläche
-> ist Pixel-Art, und auf dem Dock fährt eine Kuh Rollschuh. Kalender und Spotify
-> folgen.
+> **Stand: Phase 3 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
+> bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop, der Kalender
+> zeigt Termine und Fälligkeiten, die Oberfläche ist Pixel-Art, und auf dem Dock
+> fährt eine Kuh Rollschuh. Es fehlt nur noch das Spotify-Panel.
 
 ---
 
@@ -147,7 +147,7 @@ Die Navigation sitzt unten in einer Leiste, die sich wie das macOS-Dock verhält
 Symbol unter dem Mauszeiger wächst, die Nachbarn etwas weniger. Vergrößerte Symbole
 ragen bewusst **aus der Leiste heraus** statt abgeschnitten zu werden.
 
-- Links die Bereiche: **Tickets**, **Matrix**, **Kalender** *(Phase 3)*,
+- Links die Bereiche: **Tickets**, **Matrix**, **Kalender**,
   **Musik** *(Phase 5)*, **Kuh**
 - Rechts, hinter einem Trenner: **neues Ticket** und **Töne an/aus**
 
@@ -199,6 +199,32 @@ Meldung – die übrigen Karten bleiben, wo sie sind, auch wenn zwischenzeitlich
 eine Änderung aus Neovim eingetroffen ist.
 
 Ohne Maus lässt sich der Quadrant in der Detailansicht eines Tickets setzen.
+
+### Der Kalender
+
+Zwei Ansichten, beide von Hand gebaut statt mit einer Kalender-Library – die
+Datumslogik sind ein paar Zeilen `date-fns` in
+`src/features/calendar/kalenderModell.ts`.
+
+- **Monat**: immer sechs volle Wochen, damit das Gitter beim Blättern nicht in
+  der Höhe springt. Tage außerhalb des Monats sind abgedunkelt, heute ist
+  umrandet.
+- **Woche**: Stundenraster, in dem ein Termin die Fläche seiner Dauer einnimmt.
+  Der sichtbare Ausschnitt wächst bei Bedarf – ein Termin um 6 Uhr wird nicht
+  abgeschnitten. Ganztägiges steht in einer eigenen Zeile darüber.
+
+Die Woche beginnt montags; das kommt aus der Locale `de` und ist nirgends
+gesondert gesetzt.
+
+**Fällige Tickets erscheinen mit**: lila Einträge sind Termine, cyanfarbene sind
+Tickets mit einem `faellig`-Datum. Ein Klick auf ein Ticket springt in die
+Ticketansicht, ein Klick auf einen Termin öffnet das Formular. Ein Klick auf eine
+Tageszahl legt dort einen neuen Termin an.
+
+Verschiebst du einen Termin auf einen anderen Tag, **wandert die Datei mit** –
+der Dateiname beginnt mit dem Datum, und nur so bleibt `data/events/` von sich
+aus chronologisch sortiert. Der Titel-Teil des Namens bleibt dabei stehen, damit
+nicht jedes Speichern eine Datei umbenennt.
 
 ### Töne
 
@@ -355,7 +381,8 @@ WimsicalProdutivityTool/
    │     ├─ mascot/           # Kuh: Zustandsmaschine, Sprite-Animation
    │     ├─ tickets/          # Liste, Detail, CodeMirror-Editor
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
-   │     └─ calendar, spotify
+   │     ├─ calendar/         # Datumsmodell, Monat, Woche, Terminformular
+   │     └─ spotify
    └─ public/
       ├─ favicon.png          # Pixel-Kuhkopf, generiert
       └─ sprites/             # generierte Pixel-Grafiken (eingecheckt)
@@ -406,7 +433,7 @@ Details in [`Assets/README.md`](Assets/README.md).
 | 0 | Setup, Gerüst, Repository-Schicht, Live-Sync, Theme | ✅ fertig |
 | 1 | Pixel-Optik, Dock, Kuh, Tickets mit Vim-Editor und Vorschau | ✅ fertig |
 | 2 | Eisenhower-Matrix mit Drag & Drop, Favicon | ✅ fertig |
-| 3 | Kalender: Monat + Woche, fällige Tickets | offen |
+| 3 | Kalender: Monat + Woche, fällige Tickets | ✅ fertig |
 | 5 | Spotify-Embed aus `settings.md` | offen |
 
 Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen und mit den Quadranten-Icons in
