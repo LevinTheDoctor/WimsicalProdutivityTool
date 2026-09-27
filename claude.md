@@ -64,10 +64,12 @@ WimsicalProdutivityTool/
    │     ├─ tickets/          # Liste, Detail, Markdown-Editor
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
    │     ├─ calendar/         # Modell, Monats- und Wochenansicht, Formular
+   │     ├─ links/            # Lesezeichen-Speicher
    │     └─ spotify
    └─ data/
       ├─ tickets/             # T-0001-kurztitel.md
       ├─ events/              # 2026-10-02-kurztitel.md
+      ├─ links/               # kurztitel.md
       └─ settings.md
 ```
 
@@ -109,7 +111,8 @@ nicht verändern.
 
 - `GET/POST /api/tickets`, `GET/PATCH/DELETE /api/tickets/:id`
 - `GET/POST /api/events`, `GET/PATCH/DELETE /api/events/:id`
-- `GET /api/settings`
+- `GET/POST /api/links`, `PATCH/DELETE /api/links/:id`
+- `GET/PATCH /api/settings`
 - `GET /api/stream` (Server-Sent Events für Dateiänderungen)
 - Eingaben serverseitig mit `zod` validieren. IDs nie direkt als Pfad verwenden:
   erst Format prüfen, dann `sichererPfad()` aus `server/paths.ts`.
@@ -182,6 +185,17 @@ nicht verändern.
   Lösung: Adresse erst nach zwei `requestAnimationFrame` setzen.
 - **`server.watch.ignored` in Vite ersetzt die Vorgaben**, statt sie zu ergänzen.
   `node_modules` und `.git` müssen deshalb mit aufgeführt werden.
+
+## Nachträge nach Phase 5
+
+- Die Kuh hat **kein** Dock-Symbol; angezogen wird sie per Klick auf sie selbst.
+  Ihre Anziehsachen sind eigene Sprite-Ebenen mit gleicher Bewegung, keine
+  fertig kombinierten Zeichnungen.
+- Sie folgt der Wölbung des vergrößerten Docks und fällt mit Schwerkraft
+  zurück; beim Überfahren hüpft sie und zeigt ein Briefing.
+- Links werden wie Tickets und Termine als eine Markdown-Datei je Eintrag
+  abgelegt. Nur `http` und `https` sind erlaubt – sonst landete `javascript:`
+  aus einer Datei als anklickbarer Link in der Seite.
 
 ## Code-Stil
 

@@ -147,8 +147,11 @@ Die Navigation sitzt unten in einer Leiste, die sich wie das macOS-Dock verhält
 Symbol unter dem Mauszeiger wächst, die Nachbarn etwas weniger. Vergrößerte Symbole
 ragen bewusst **aus der Leiste heraus** statt abgeschnitten zu werden.
 
-- Links die Bereiche: **Tickets**, **Matrix**, **Kalender**, **Kuh**
+- Links die Bereiche: **Tickets**, **Matrix**, **Kalender**, **Links**
 - Rechts, hinter einem Trenner: **Musik**, **neues Ticket** und **Töne an/aus**
+
+Die Kuh hat bewusst **kein** Dock-Symbol: Sie sitzt ohnehin immer sichtbar auf
+der Leiste, und angezogen wird sie per Klick auf sie selbst.
 
 Auf Geräten ohne echten Mauszeiger entfällt die Vergrößerung, dafür lässt sich die
 Leiste waagerecht schieben.
@@ -158,13 +161,28 @@ Leiste waagerecht schieben.
 Auf dem Dock fährt eine Pixel-Kuh auf Rollschuhen hin und her. Sie
 
 - legt zwischendurch Pausen ein und dreht am Ende der Leiste um,
-- **springt über ein vergrößertes Symbol**, wenn du mit der Maus in ihre Nähe kommst,
 - freut sich mit Funken über jedes erledigte Ticket,
 - schläft nach fünf Minuten ohne Eingabe ein und wacht bei der nächsten auf,
-- sagt Muh, wenn man sie anstupst.
+- sagt Muh, wenn man sie anklickt.
 
-Ihr Verhalten ist eine Zustandsmaschine mit vier Zuständen (`idle`, `rollen`,
-`freuen`, `schlafen`) und einer Übergangstabelle – nachzulesen in
+**Sie steht nicht auf einer geraden Linie.** Unter dem Mauszeiger wölbt sich
+das Dock durch das vergrößerte Symbol nach oben, und die Kuh wird davon
+angehoben. Zieht der Zeiger weiter, verliert sie den Boden und **fällt** mit
+Schwerkraft zurück – mit einem kleinen Abpraller beim Aufkommen.
+
+**Fährst du mit der Maus über sie**, hüpft sie und zeigt in einer Sprechblase
+ein kurzes Briefing: was heute ansteht, was überfällig ist, was im Quadranten
+„sofort" liegt und was noch in der Inbox wartet.
+
+**Ein Klick öffnet den Ankleide-Kasten.** Sie kann Hut, Sonnenbrille,
+Kopfhörer und einen Kaffeebecher tragen; die Auswahl landet als `kuhSachen` in
+`data/settings.md`. Die Kopfhörer setzt sie von selbst auf, solange das
+Musik-Panel offen ist – und nimmt sie wieder ab, wenn du es zuklappst.
+
+Jedes Kleidungsstück ist eine eigene Sprite-Ebene mit derselben Bewegung wie
+die Kuh, keine fertig kombinierte Zeichnung. Ihr Verhalten ist eine
+Zustandsmaschine mit vier Zuständen (`idle`, `rollen`, `freuen`, `schlafen`)
+und einer Übergangstabelle – nachzulesen in
 `src/features/mascot/kuhZustand.ts`.
 
 ### Tickets bearbeiten
@@ -228,7 +246,15 @@ nicht jedes Speichern eine Datei umbenennt.
 ### Musik
 
 Das Musik-Symbol im Dock klappt ein Panel mit dem offiziellen
-**Spotify-Embed** auf. Die Adresse kommt aus `spotifyPlaylist` in
+**Spotify-Embed** auf.
+
+Im Tool wird **kein Konto verknüpft** – es gibt keinen API-Schlüssel und keine
+Anmeldung. Das `iframe` zeigt Spotifys eigene Seite, und die erkennt dich an
+deinem Browser-Login: Ohne Anmeldung gibt es 30-Sekunden-Ausschnitte, mit
+Anmeldung bei open.spotify.com **im selben Browser** und einem Premium-Konto
+die vollen Titel. Blockiert der Browser Drittanbieter-Cookies (Brave tut das
+standardmäßig), sieht das Embed deine Sitzung nicht – dann für
+`open.spotify.com` Cookies erlauben. Die Adresse kommt aus `spotifyPlaylist` in
 `data/settings.md` und wird mitverfolgt – änderst du sie in Neovim, wechselt
 der Player sofort. Kein API-Schlüssel, keine Anmeldung im Tool.
 
@@ -240,6 +266,16 @@ würde den Player sonst jedes Mal neu starten.
 Aus der Adresse werden nur Typ und ID gelesen und gegen enge Muster geprüft;
 die Adresse fürs `iframe` baut das Tool danach selbst zusammen. Aus
 `settings.md` kann also nichts Ungeprüftes in die Seite gelangen.
+
+### Links
+
+Ein Lesezeichen-Speicher: Adresse, Titel, Tags und optional eine Notiz, mit
+Suche und Tag-Filter. Jeder Link ist eine Markdown-Datei in `data/links/`, der
+Dateiname entsteht aus dem Titel.
+
+Gespeichert werden nur `http`- und `https`-Adressen. Das ist keine Förmlichkeit:
+Stünde `javascript:…` in einer Datei, würde daraus im Browser ein anklickbarer
+Link, über den sich Code einschleusen ließe.
 
 ### Töne
 
@@ -311,12 +347,26 @@ Notizen zum Termin als freier Markdown-Text.
 
 Hier ist der Dateiname ohne `.md` zugleich die ID.
 
+### Link – `data/links/hono-doku.md`
+
+```markdown
+---
+titel: Hono – Dokumentation
+url: https://hono.dev
+tags: [doku, backend]
+erstellt: 2026-09-27
+---
+
+Das Routing-Kapitel ist das Nützlichste.
+```
+
 ### Einstellungen – `data/settings.md`
 
 ```markdown
 ---
 spotifyPlaylist: https://open.spotify.com/playlist/…
 sounds: true
+kuhSachen: [hut, brille]
 ---
 ```
 
@@ -380,6 +430,7 @@ WimsicalProdutivityTool/
    ├─ data/                   # ← deine Daten
    │  ├─ tickets/
    │  ├─ events/
+   │  ├─ links/
    │  └─ settings.md
    ├─ shared/types.ts         # geteilte Typen (Frontend + Backend)
    ├─ server/
@@ -393,10 +444,11 @@ WimsicalProdutivityTool/
    │  ├─ shared/              # api.ts, useStream.ts, sound.ts, ansichten.ts
    │  └─ features/
    │     ├─ dock/             # Leiste mit Mac-Vergrößerung
-   │     ├─ mascot/           # Kuh: Zustandsmaschine, Sprite-Animation
    │     ├─ tickets/          # Liste, Detail, CodeMirror-Editor
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
    │     ├─ calendar/         # Datumsmodell, Monat, Woche, Terminformular
+   │     ├─ links/            # Lesezeichen-Speicher
+   │     ├─ mascot/           # Kuh, Physik, Briefing, Ankleide-Kasten
    │     └─ spotify/          # Embed-Adresse und einklappbares Panel
    └─ public/
       ├─ favicon.png          # Pixel-Kuhkopf, generiert
