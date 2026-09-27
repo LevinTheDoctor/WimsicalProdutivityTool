@@ -3,7 +3,12 @@ import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
-import { QUADRANTEN, TICKET_STATUS, type Ticket } from '../shared/types.ts'
+import {
+  QUADRANTEN,
+  TICKET_STATUS,
+  type CalendarEvent,
+  type Ticket,
+} from '../shared/types.ts'
 import { DATA_DIR, EVENTS_DIR, TICKETS_DIR } from './paths.ts'
 import * as EventRepository from './repositories/EventRepository.ts'
 import * as SettingsRepository from './repositories/SettingsRepository.ts'
@@ -122,7 +127,78 @@ app.delete('/api/tickets/:id', async (c) => {
   return geloescht ? c.body(null, 204) : c.json({ fehler: 'Nicht gefunden' }, 404)
 })
 
+/** Uhrzeit `HH:MM`; führende Null wird ergänzt, damit sich Zeiten sortieren lassen. */
+const uhrzeit = z
+  .string()
+  .regex(/^\d{1,2}:\d{2}$/, 'Format HH:MM')
+  .transform((wert) => wert.padStart(5, '0'))
+
+const EVENT_FELDER = {
+  titel: z.string().trim().min(1).max(200),
+  datum: isoDatum,
+  start: uhrzeit,
+  ende: uhrzeit,
+  ort: z.string().trim().max(200),
+  body: z.string().max(200_000),
+}
+
+const neuerTerminSchema = z.object({
+  titel: EVENT_FELDER.titel,
+  datum: EVENT_FELDER.datum,
+  start: EVENT_FELDER.start.optional(),
+  ende: EVENT_FELDER.ende.optional(),
+  ort: EVENT_FELDER.ort.optional(),
+  body: EVENT_FELDER.body.default(''),
+})
+
+/** Ändern: ohne Vorgaben, `null` löscht ein optionales Feld (siehe Tickets). */
+const terminAenderungSchema = z.object({
+  titel: EVENT_FELDER.titel.optional(),
+  datum: EVENT_FELDER.datum.optional(),
+  start: EVENT_FELDER.start.nullish(),
+  ende: EVENT_FELDER.ende.nullish(),
+  ort: EVENT_FELDER.ort.nullish(),
+  body: EVENT_FELDER.body.optional(),
+})
+
 app.get('/api/events', async (c) => c.json(await EventRepository.alle()))
+
+app.post('/api/events', async (c) => {
+  const ergebnis = neuerTerminSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) {
+    return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+  }
+  const daten = ergebnis.data
+  const event: CalendarEvent = {
+    id: EventRepository.bildeId(daten.datum, daten.titel),
+    ...daten,
+  }
+  return c.json(await EventRepository.anlegen(event), 201)
+})
+
+app.patch('/api/events/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!EventRepository.EVENT_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Termin-ID' }, 400)
+  }
+  const ergebnis = terminAenderungSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) {
+    return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+  }
+  const aktualisiert = await EventRepository.aktualisieren(id, ergebnis.data)
+  return aktualisiert === null
+    ? c.json({ fehler: 'Nicht gefunden' }, 404)
+    : c.json(aktualisiert)
+})
+
+app.delete('/api/events/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!EventRepository.EVENT_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Termin-ID' }, 400)
+  }
+  const geloescht = await EventRepository.loeschen(id)
+  return geloescht ? c.body(null, 204) : c.json({ fehler: 'Nicht gefunden' }, 404)
+})
 
 app.get('/api/events/:id', async (c) => {
   const id = c.req.param('id')

@@ -80,6 +80,19 @@ export interface Settings {
   sounds: boolean
 }
 
+/**
+ * Teiländerung an einem Termin – dieselbe Regel wie bei `TicketAenderung`:
+ * fehlendes Feld heißt „nicht anfassen", `null` löscht ein optionales Feld.
+ */
+export interface CalendarEventAenderung {
+  titel?: string
+  datum?: string
+  start?: string | null
+  ende?: string | null
+  ort?: string | null
+  body?: string
+}
+
 /** Welche Datenquelle sich geändert hat – Nutzlast der SSE-Nachrichten. */
 export const STREAM_BEREICHE = ['tickets', 'events', 'settings'] as const
 export type StreamBereich = (typeof STREAM_BEREICHE)[number]
