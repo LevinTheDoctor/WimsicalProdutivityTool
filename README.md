@@ -10,8 +10,9 @@ Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit dire
 Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
 sofort von selbst.
 
-> **Stand: Phase 0 (Setup) abgeschlossen.** Das Gerüst steht, die Datenkette
-> funktioniert. Die fachlichen Oberflächen entstehen in den Phasen 1–5.
+> **Stand: Phase 1 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
+> bearbeiten, die Oberfläche ist Pixel-Art, und auf dem Dock fährt eine Kuh
+> Rollschuh. Matrix, Kalender und Spotify folgen.
 
 ---
 
@@ -139,18 +140,53 @@ Identisch – es gibt keine plattformspezifischen Skripte.
 
 ## Bedienung
 
-### Im Browser
+### Das Dock
 
-- **Tickets** – Liste, Filter, Detailansicht, Markdown-Editor mit Vim-Modus *(Phase 1)*
-- **Matrix** – Eisenhower-Quadranten mit Drag & Drop *(Phase 2)*
-- **Kalender** – Monats- und Wochenansicht, Woche beginnt montags *(Phase 3)*
-- **Musik** – einklappbares Spotify-Embed *(Phase 5)*
-- **Kuh** – das Maskottchen *(Phase 4)*
+Die Navigation sitzt unten in einer Leiste, die sich wie das macOS-Dock verhält: Das
+Symbol unter dem Mauszeiger wächst, die Nachbarn etwas weniger. Vergrößerte Symbole
+ragen bewusst **aus der Leiste heraus** statt abgeschnitten zu werden.
 
-Oben rechts schaltet ein Knopf die kleinen Oberflächen-Töne ab. Die Töne werden per
-Web Audio API im Browser erzeugt – es gibt keine Audiodateien, nichts wird geladen.
-Wer im Betriebssystem „Bewegung reduzieren" aktiviert hat, bekommt weder Animationen
-noch Töne.
+- Links die Bereiche: **Tickets**, **Matrix** *(Phase 2)*, **Kalender** *(Phase 3)*,
+  **Musik** *(Phase 5)*, **Kuh**
+- Rechts, hinter einem Trenner: **neues Ticket** und **Töne an/aus**
+
+Auf Geräten ohne echten Mauszeiger entfällt die Vergrößerung, dafür lässt sich die
+Leiste waagerecht schieben.
+
+### Die Kuh
+
+Auf dem Dock fährt eine Pixel-Kuh auf Rollschuhen hin und her. Sie
+
+- legt zwischendurch Pausen ein und dreht am Ende der Leiste um,
+- **springt über ein vergrößertes Symbol**, wenn du mit der Maus in ihre Nähe kommst,
+- freut sich mit Funken über jedes erledigte Ticket,
+- schläft nach fünf Minuten ohne Eingabe ein und wacht bei der nächsten auf,
+- sagt Muh, wenn man sie anstupst.
+
+Ihr Verhalten ist eine Zustandsmaschine mit vier Zuständen (`idle`, `rollen`,
+`freuen`, `schlafen`) und einer Übergangstabelle – nachzulesen in
+`src/features/mascot/kuhZustand.ts`.
+
+### Tickets bearbeiten
+
+Links die Liste mit Filtern nach Status und Tags, rechts die Detailansicht:
+
+- Titel, Status, Quadrant, Fälligkeitsdatum und Tags schreiben direkt ins Frontmatter.
+- Der Markdown-Text wird in **CodeMirror** bearbeitet, auf Wunsch im **Vim-Modus**
+  (der Schalter merkt sich seine Stellung). Der Reiter **Vorschau** rendert ihn.
+- Gespeichert wird **ausdrücklich** – per Knopf oder `Strg`+`S` (im Vim-Modus auch
+  `:w`). Automatisches Speichern würde sich mit dem Datei-Watcher und einem offenen
+  Neovim in die Quere kommen.
+- Ändert sich die Datei von außen, während du etwas Ungespeichertes offen hast,
+  erscheint ein Warnbalken mit der Wahl zwischen *Neu laden* und *Meine Fassung*.
+  Ohne offene Änderungen zieht die Ansicht stillschweigend nach.
+
+### Töne
+
+Ein Symbol im Dock schaltet die kleinen Oberflächen-Töne ab. Sie werden per Web Audio
+API im Browser erzeugt – es gibt keine Audiodateien, nichts wird geladen. Wer im
+Betriebssystem „Bewegung reduzieren" aktiviert hat, bekommt weder Animationen noch
+Töne.
 
 ### Im Editor
 
@@ -292,11 +328,17 @@ WimsicalProdutivityTool/
    │  ├─ watcher.ts           # chokidar → SSE-Verteilung
    │  └─ repositories/        # als Einzige mit Dateisystem-Zugriff
    ├─ src/
-   │  ├─ App.tsx              # Shell mit Navigation
-   │  ├─ index.css            # Tailwind v4 + Dracula-Tokens
-   │  ├─ shared/              # api.ts, useStream.ts, sound.ts
-   │  └─ features/            # tickets, eisenhower, calendar, spotify, mascot
+   │  ├─ App.tsx              # Shell
+   │  ├─ index.css            # Tailwind v4, Dracula-Tokens, Pixel-Bausteine
+   │  ├─ shared/              # api.ts, useStream.ts, sound.ts, ansichten.ts
+   │  └─ features/
+   │     ├─ dock/             # Leiste mit Mac-Vergrößerung
+   │     ├─ mascot/           # Kuh: Zustandsmaschine, Sprite-Animation
+   │     ├─ tickets/          # Liste, Detail, CodeMirror-Editor
+   │     └─ eisenhower, calendar, spotify
    └─ public/sprites/         # generierte Pixel-Grafiken (eingecheckt)
+      ├─ kuh-*.png, kuh.json  # Sprite-Sheets und ihr Manifest
+      └─ icons/               # Dock-Symbole, je gedimmt und aktiv
 ```
 
 ---
@@ -340,11 +382,13 @@ Details in [`Assets/README.md`](Assets/README.md).
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 0 | Setup, Gerüst, Repository-Schicht, Live-Sync, Theme | ✅ fertig |
-| 1 | Tickets: Liste, Filter, Detail, Vim-Editor, Vorschau | offen |
+| 1 | Pixel-Optik, Dock, Kuh, Tickets mit Vim-Editor und Vorschau | ✅ fertig |
 | 2 | Eisenhower-Matrix mit Drag & Drop | offen |
 | 3 | Kalender: Monat + Woche, fällige Tickets | offen |
-| 4 | Pixel-Kuh als Zustandsmaschine, Pixel-Icons, Pixel-Font | offen |
 | 5 | Spotify-Embed aus `settings.md` | offen |
+
+Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen; offen sind daraus nur noch die
+Pixel-Marken für die Quadranten, die mit Phase 2 kommen.
 
 ---
 
@@ -374,6 +418,11 @@ PowerShell-Richtlinie, ohne Adminrechte lösbar:
 Sehr wahrscheinlich ein Frontmatter-Fehler. Im Terminal steht dann eine Zeile wie
 `[tickets] T-0007-foo.md übersprungen: …` mit dem genauen Grund.
 
-**Überschriften sehen nicht nach Pixel-Schrift aus.**
-Richtig – die Schrift „Press Start 2P" wird erst in Phase 4 als lokale Datei
-eingebunden. Bis dahin greift die Ersatzschrift.
+**Die ganze Seite lädt neu, wenn ich eine Datei in `data/` speichere.**
+Sollte nicht passieren: `server.watch.ignored` in `prodtool/vite.config.ts` nimmt
+`data/` vom Vite-Watcher aus, weil der Ordner innerhalb der Projektwurzel liegt. Für
+Datenänderungen ist allein der SSE-Live-Sync zuständig.
+
+**Die Pixel-Schrift fehlt.**
+Sie kommt als npm-Paket `@fontsource/press-start-2p` und wird mitgebündelt – ein
+`npm install` genügt, kein manueller Download.

@@ -26,11 +26,12 @@
 | Parsing   | `gray-matter` für YAML-Frontmatter                       |
 | Validierung | `zod` an allen Systemgrenzen                           |
 | Live-Sync | `chokidar` beobachtet `data/`, Push per SSE ans Frontend |
-| Icons     | `react-icons` für die UI, Pillow-Pixel-Icons ab Phase 4  |
+| Icons     | Pillow-Pixel-PNGs im Dock, `react-icons` in den Panels   |
+| Schrift   | `@fontsource/press-start-2p` für UI-Chrome, Segoe UI für Text |
 | Töne      | Web Audio API, synthetisiert – keine Audiodateien        |
 | Drag&Drop | `@dnd-kit/core` (ab Phase 2)                             |
-| Editor    | CodeMirror 6 + `@replit/codemirror-vim` (ab Phase 1)     |
-| Vorschau  | `react-markdown` + `remark-gfm` (ab Phase 1)             |
+| Editor    | CodeMirror 6 + `@replit/codemirror-vim`                  |
+| Vorschau  | `react-markdown` + `remark-gfm`                          |
 | Datum     | `date-fns` (Locale `de`)                                 |
 | Assets    | Python + Pillow (einmaliger Generator, PNGs werden committet) |
 
@@ -56,8 +57,12 @@ WimsicalProdutivityTool/
    │     └─ SettingsRepository.ts
    ├─ shared/types.ts         # geteilte Typen für Frontend und Backend
    ├─ src/
-   │  ├─ shared/              # api.ts, useStream.ts, sound.ts
-   │  └─ features/            # tickets, eisenhower, calendar, spotify, mascot
+   │  ├─ shared/              # api.ts, useStream.ts, sound.ts, ansichten.ts
+   │  └─ features/
+   │     ├─ dock/             # Mac-Dock mit Hover-Vergrößerung
+   │     ├─ mascot/           # Kuh: Zustandsmaschine + Sprite-Animation
+   │     ├─ tickets/          # Liste, Detail, Markdown-Editor
+   │     └─ eisenhower, calendar, spotify
    └─ data/
       ├─ tickets/             # T-0001-kurztitel.md
       ├─ events/              # 2026-10-02-kurztitel.md
@@ -120,25 +125,37 @@ nicht verändern.
 
 - **Phase 0 – Setup** ✔ Projektgerüst, `npm run dev`, Repository-Schicht, Live-Sync,
   Dracula-Theme, README.
-- **Phase 1 – Tickets:** Liste mit Filter (Status, Tags), Detailansicht,
-  anlegen/bearbeiten, Markdown-Editor mit Vim-Modus und Vorschau, Live-Sync.
+- **Phase 1 – Pixel-Umbau und Tickets** ✔ Pixel-Sprites aus Pillow, Pixel-Schrift,
+  Dock am unteren Rand mit Mac-Vergrößerung, die Kuh läuft darauf hin und her und
+  springt über vergrößerte Symbole, Ticketliste mit Filtern, Markdown-Editor mit
+  Vim-Modus und Vorschau, schreibende API-Routen.
 - **Phase 2 – Eisenhower-Matrix:** Vier Quadranten + Inbox. Drag & Drop setzt
   `quadrant` per `PATCH`. Optimistisches UI-Update mit Rollback bei Fehler.
 - **Phase 3 – Kalender:** Eigene Monats- und Wochenansicht (keine große
   Kalender-Library), Termine anlegen/bearbeiten, fällige Tickets werden mit
   angezeigt. Woche beginnt Montag.
-- **Phase 4 – Pixel-Kuh:** `cow_sprites.py` erzeugt die Kuh als Pixel-Art aus einem
-  Zeichenraster (ein Zeichen = eine Palettenfarbe). `reference/kuh.png` dient als
-  Vorlage: weiß mit schwarzen Flecken, orange Schnauze, Hörner, Rollschuh-Räder statt
-  Hufen. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`, hochskaliert mit
-  `Image.NEAREST`. Im Frontend `image-rendering: pixelated`. Verhalten als **State
-  Machine** (Union-Type + Übergangstabelle): rollt zufällig über den unteren
-  Bildschirmrand, freut sich bei erledigtem Ticket, schläft nach 5 Minuten
-  Inaktivität ein. Respektiert `prefers-reduced-motion`. Zusätzlich Pixel-Icons für
-  Quadranten und Navigation per Pillow; Pixel-Font lokal eingebunden
-  („Press Start 2P" für Überschriften, gut lesbare Schrift für Fließtext).
+- **Phase 4 – Pixel-Kuh** ✔ vorgezogen nach Phase 1. `cow_sprites.py` erzeugt die
+  Kuh aus einem Zeichenraster (ein Zeichen = eine Palettenfarbe), `reference/kuh.png`
+  ist die Vorlage. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`,
+  hochskaliert mit `Image.NEAREST`. Offen bleiben die Pixel-Icons für die
+  Quadranten-Marken (Phase 2).
 - **Phase 5 – Spotify:** Offizielles Spotify-Embed per `iframe`, Playlist-URL aus
   `data/settings.md`, einklappbares Panel. Kein API-Key.
+
+## Fallstricke, die schon einmal weh getan haben
+
+- **`zod`: `.partial()` entfernt keine `.default()`-Werte.** Ein PATCH-Schema aus
+  `anlegeSchema.partial()` setzt fehlende Felder auf ihre Vorgabe und leert damit
+  stillschweigend Tags und Text. Für Teiländerungen ein eigenes Schema **ohne**
+  Vorgaben schreiben.
+- **`undefined` überlebt `JSON.stringify` nicht.** Um ein optionales Feld zu löschen,
+  schickt das Frontend `null`; ein fehlendes Feld heißt „nicht anfassen".
+- **Vite beobachtet die ganze Projektwurzel.** Ohne
+  `server.watch.ignored: ['**/data/**']` löst jede gespeicherte Markdown-Datei einen
+  vollständigen Seiten-Neuladen aus – mitten im Tippen. Für Datenänderungen ist
+  ausschließlich der eigene SSE-Live-Sync zuständig.
+- **Das Dock darf nicht `overflow: auto` haben**, solange vergrößert wird: Ein
+  wachsendes Symbol ragt heraus und würde sonst abgeschnitten.
 
 ## Code-Stil
 
