@@ -16,6 +16,14 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    watch: {
+      // `data/` liegt innerhalb der Projektwurzel, also würde Vite jede
+      // gespeicherte Markdown-Datei als Änderung am Projekt werten und die
+      // Seite komplett neu laden – mitten im Tippen und bei jedem Speichern
+      // aus Neovim. Für Datenänderungen ist ausschließlich der eigene
+      // SSE-Live-Sync zuständig.
+      ignored: ['**/data/**'],
+    },
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:5174',
