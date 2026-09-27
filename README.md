@@ -1,0 +1,379 @@
+# Aufgaben-Tool 🐄
+
+Ein lokales Produktivitäts-Tool für die Arbeit als Anwendungsentwickler: Tickets,
+Eisenhower-Matrix, Kalender, Musik – und eine Pixel-Kuh auf Rollschuhen, die über den
+unteren Bildschirmrand rollt.
+
+Das Tool läuft **vollständig lokal**, braucht **keine Installation mit Adminrechten**,
+**keine Datenbank** und **kein Internet**. Alle Daten liegen als ganz normale
+Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit direkt in
+Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
+sofort von selbst.
+
+> **Stand: Phase 0 (Setup) abgeschlossen.** Das Gerüst steht, die Datenkette
+> funktioniert. Die fachlichen Oberflächen entstehen in den Phasen 1–5.
+
+---
+
+## Inhalt
+
+- [Warum so gebaut](#warum-so-gebaut)
+- [Setup unter Windows](#setup-unter-windows)
+- [Setup unter macOS / Linux](#setup-unter-macos--linux)
+- [Bedienung](#bedienung)
+- [Datenformat](#datenformat)
+- [Architektur](#architektur)
+- [Projektstruktur](#projektstruktur)
+- [Befehle](#befehle)
+- [Asset-Generierung zu Hause](#asset-generierung-zu-hause)
+- [Fahrplan](#fahrplan)
+- [Problemlösung](#problemlösung)
+
+---
+
+## Warum so gebaut
+
+Der Arbeitsrechner hat **keine Adminrechte**. Daraus folgt alles Weitere:
+
+| Einschränkung | Konsequenz |
+|---|---|
+| Keine `.exe`-Installationen | Nur Node.js + npm, alles andere kommt aus `node_modules` |
+| Keine kompilierten Sprachen | Backend in TypeScript, direkt mit `tsx` ausgeführt |
+| Keine Datenbank | Daten als Markdown-Dateien in `prodtool/data/` |
+| Kein Serverbetrieb | Backend bindet fest an `127.0.0.1`, nie ans Netz |
+| Python nur zu Hause | Pixel-Assets werden einmalig erzeugt und als PNG eingecheckt |
+
+Dass die Daten reine Markdown-Dateien sind, ist kein Notbehelf, sondern der Kern:
+Du kannst jedes Ticket in Neovim öffnen, mit `git` versionieren, mit `grep` durchsuchen
+– und das Tool ist nur eine bequeme Oberfläche darauf.
+
+---
+
+## Setup unter Windows
+
+Das Zielsystem ist Windows. Entwickelt wird zwar unter macOS, aber alle Skripte und
+Pfade sind bewusst plattformneutral gehalten.
+
+### 1. Node.js prüfen
+
+Öffne PowerShell und prüfe, ob Node bereits vorhanden ist:
+
+```powershell
+node -v
+npm -v
+```
+
+Erwartet wird Node **20 oder neuer**. Falls Node fehlt und du keine Installation
+ausführen darfst: Lade von [nodejs.org](https://nodejs.org/en/download) die
+**Windows-ZIP-Variante** (nicht den `.msi`-Installer) herunter, entpacke sie in einen
+Ordner in deinem Benutzerverzeichnis, z. B. `C:\Users\<du>\tools\node`, und ergänze
+den Pfad nur für die aktuelle Sitzung:
+
+```powershell
+$env:Path = "C:\Users\$env:USERNAME\tools\node;$env:Path"
+```
+
+Damit das dauerhaft gilt, ohne Adminrechte:
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+  "Path",
+  "C:\Users\$env:USERNAME\tools\node;" + [Environment]::GetEnvironmentVariable("Path", "User"),
+  "User"
+)
+```
+
+PowerShell danach neu öffnen.
+
+### 2. Projekt holen und Abhängigkeiten installieren
+
+```powershell
+cd C:\Users\<du>\Projekte\WimsicalProdutivityTool\prodtool
+npm install
+```
+
+### 3. Starten
+
+```powershell
+npm run dev
+```
+
+Ein einziger Befehl startet beides – Backend und Frontend:
+
+```
+[api] Backend läuft auf http://127.0.0.1:5174
+[web] ➜  Local:   http://127.0.0.1:5173/
+```
+
+Öffne **http://127.0.0.1:5173** im Browser. Beenden mit `Strg` + `C` – beide Prozesse
+gehen gemeinsam aus.
+
+### Windows-Besonderheiten, die bereits berücksichtigt sind
+
+- Die npm-Skripte enthalten keine Unix-Idiome; `concurrently` läuft in `cmd` und
+  PowerShell gleichermaßen.
+- Im Backend werden Pfade ausschließlich mit `path.join` gebaut, nie mit `/`.
+- Dateinamen für neue Tickets werden über `slugify()` erzeugt: Umlaute werden
+  transliteriert (`ä` → `ae`), die unter Windows verbotenen Zeichen
+  `< > : " / \ | ? *` entfernt und reservierte Gerätenamen (`CON`, `PRN`, `NUL`,
+  `COM1` …) entschärft.
+- `.gitattributes` erzwingt LF, damit die Markdown-Dateien auf beiden Systemen
+  identisch aussehen.
+- PowerShells Ausführungsrichtlinie kann `npm.ps1` blockieren. Falls
+  „running scripts is disabled" erscheint, hilft ohne Adminrechte:
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+---
+
+## Setup unter macOS / Linux
+
+```bash
+cd prodtool
+npm install
+npm run dev
+```
+
+Identisch – es gibt keine plattformspezifischen Skripte.
+
+---
+
+## Bedienung
+
+### Im Browser
+
+- **Tickets** – Liste, Filter, Detailansicht, Markdown-Editor mit Vim-Modus *(Phase 1)*
+- **Matrix** – Eisenhower-Quadranten mit Drag & Drop *(Phase 2)*
+- **Kalender** – Monats- und Wochenansicht, Woche beginnt montags *(Phase 3)*
+- **Musik** – einklappbares Spotify-Embed *(Phase 5)*
+- **Kuh** – das Maskottchen *(Phase 4)*
+
+Oben rechts schaltet ein Knopf die kleinen Oberflächen-Töne ab. Die Töne werden per
+Web Audio API im Browser erzeugt – es gibt keine Audiodateien, nichts wird geladen.
+Wer im Betriebssystem „Bewegung reduzieren" aktiviert hat, bekommt weder Animationen
+noch Töne.
+
+### Im Editor
+
+Öffne einfach eine Datei unter `prodtool/data/` in Neovim, ändere sie und speichere:
+
+```bash
+nvim prodtool/data/tickets/T-0001-beispiel-ticket.md
+```
+
+Die Oberfläche aktualisiert sich innerhalb eines Augenblicks – ohne Neuladen. Das Tool
+beobachtet `data/` mit `chokidar` und schiebt Änderungen per Server-Sent Events an den
+Browser.
+
+Umgekehrt gilt: Wenn das Tool schreibt, ändert es **nur das Frontmatter**. Dein
+Markdown-Text darunter bleibt Zeichen für Zeichen erhalten – Einrückung, Leerzeilen
+und Formatierung inklusive.
+
+---
+
+## Datenformat
+
+### Ticket – `data/tickets/T-0001-login-bug.md`
+
+```markdown
+---
+id: T-0001
+titel: Login schlägt fehl
+status: offen          # offen | in-arbeit | erledigt
+quadrant: sofort       # sofort | planen | delegieren | streichen | weglassen = Inbox
+faellig: 2026-10-02    # optional, erscheint dann im Kalender
+tags: [atlas, auth]
+erstellt: 2026-09-27
+---
+
+## Problem
+
+Nach dem SSO-Redirect bleibt die Session leer.
+
+## Lösungswege
+
+1. Cookie-Flags prüfen
+2. Redirect-URI im IdP gegenprüfen
+```
+
+Der Dateiname setzt sich aus der ID und einem Slug des Titels zusammen. Die ID ist die
+Wahrheit – der Slug dient nur der Lesbarkeit im Dateibrowser und bleibt stabil, auch
+wenn du den Titel später änderst.
+
+### Termin – `data/events/2026-10-02-review.md`
+
+```markdown
+---
+titel: Sprint-Review
+datum: 2026-10-02
+start: "10:00"     # optional
+ende: "11:00"      # optional
+ort: Raum 3.14     # optional
+---
+
+Notizen zum Termin als freier Markdown-Text.
+```
+
+Hier ist der Dateiname ohne `.md` zugleich die ID.
+
+### Einstellungen – `data/settings.md`
+
+```markdown
+---
+spotifyPlaylist: https://open.spotify.com/playlist/…
+sounds: true
+---
+```
+
+### Robustheit
+
+Jede Datei wird beim Lesen mit `zod` geprüft. Hat eine Datei kaputtes Frontmatter,
+wird **nur diese eine** übersprungen und eine Warnung ins Terminal geschrieben – die
+übrige Liste bleibt benutzbar. Ein Tippfehler legt also nie das ganze Tool lahm.
+
+---
+
+## Architektur
+
+```
+  Neovim / Editor                            Browser
+        │                                       │
+        │ speichert                             │ zeigt an
+        ▼                                       ▼
+  data/**/*.md ──► chokidar ──► SSE ──► useStream ──► React-Komponente
+        ▲                                       │
+        │ schreibt                              │ fetch /api/…
+        └────── Repository ◄── Hono-Route ◄─────┘
+```
+
+**Repository-Pattern.** Nur die Dateien unter `server/repositories/` kennen das
+Dateisystem. Die Hono-Routen und das gesamte Frontend arbeiten ausschließlich mit den
+typisierten Objekten `Ticket`, `CalendarEvent` und `Settings`. Ein späterer Wechsel
+auf SQLite würde daher nur die Repositories betreffen, nicht die API und nicht die UI.
+
+**Geteilte Typen.** `shared/types.ts` wird von Backend *und* Frontend importiert. Es
+gibt keine zweite Definition, die auseinanderlaufen könnte.
+
+**Validierung an der Grenze.** Alles, was von außen kommt – YAML-Frontmatter,
+HTTP-Parameter – geht durch ein `zod`-Schema. Innerhalb der Anwendung sind die Typen
+danach verlässlich; `any` kommt nirgends vor.
+
+**Path-Traversal-Schutz, doppelt.** IDs werden zuerst gegen ein striktes Muster geprüft
+(`T-0001` bzw. `2026-10-02-slug`). Danach löst `sichererPfad()` den Pfad auf und
+verwirft ihn, falls er das Datenverzeichnis verlässt. Eine Anfrage wie
+`/api/tickets/..%2F..%2F..%2Fetc%2Fpasswd` endet mit `400`, ohne dass das Dateisystem
+überhaupt angefasst wird.
+
+**Ports.** Frontend `5173`, Backend `5174`, beide auf `127.0.0.1`. Vite leitet `/api`
+per Proxy ans Backend weiter – im Frontend steht deshalb nirgends eine Host-Adresse.
+
+---
+
+## Projektstruktur
+
+```
+WimsicalProdutivityTool/
+├─ README.md                  # diese Datei
+├─ claude.md                  # Regeln und Phasenplan für die Weiterentwicklung
+├─ .gitattributes             # LF-Zeilenenden (Windows-Zielsystem)
+├─ Assets/                    # Python + Pillow, wird nur zu Hause ausgeführt
+│  ├─ reference/kuh.png       # Vorlage für das Maskottchen (Phase 4)
+│  └─ src/assets/
+│     ├─ palette.py           # Farbpalette, passend zum Dracula-Theme
+│     └─ cow_sprites.py       # Sprite-Generator (Phase 4)
+└─ prodtool/                  # Projektwurzel – hier läuft npm
+   ├─ data/                   # ← deine Daten
+   │  ├─ tickets/
+   │  ├─ events/
+   │  └─ settings.md
+   ├─ shared/types.ts         # geteilte Typen (Frontend + Backend)
+   ├─ server/
+   │  ├─ index.ts             # Hono-Routen, bindet an 127.0.0.1:5174
+   │  ├─ paths.ts             # Pfadauflösung, Traversal-Schutz, slugify
+   │  ├─ watcher.ts           # chokidar → SSE-Verteilung
+   │  └─ repositories/        # als Einzige mit Dateisystem-Zugriff
+   ├─ src/
+   │  ├─ App.tsx              # Shell mit Navigation
+   │  ├─ index.css            # Tailwind v4 + Dracula-Tokens
+   │  ├─ shared/              # api.ts, useStream.ts, sound.ts
+   │  └─ features/            # tickets, eisenhower, calendar, spotify, mascot
+   └─ public/sprites/         # generierte Pixel-Grafiken (eingecheckt)
+```
+
+---
+
+## Befehle
+
+Alle im Ordner `prodtool/`:
+
+| Befehl | Wirkung |
+|---|---|
+| `npm run dev` | Startet Backend und Frontend gemeinsam |
+| `npm run dev:api` | Nur das Backend (Port 5174) |
+| `npm run dev:web` | Nur das Frontend (Port 5173) |
+| `npm run typecheck` | TypeScript prüfen (strict, ohne `any`) |
+| `npm run lint` | oxlint |
+| `npm run build` | Produktionsbuild nach `dist/` |
+
+---
+
+## Asset-Generierung zu Hause
+
+Am Arbeitsrechner gibt es kein Python – deshalb werden alle Pixel-Grafiken **einmalig
+zu Hause erzeugt und als PNG eingecheckt**. Das Tool selbst braucht nie Python.
+
+```bash
+cd Assets
+uv sync
+uv run assets
+```
+
+Die Ergebnisse landen in `prodtool/public/sprites/` und werden committet.
+`Assets/reference/kuh.png` ist die Zeichenvorlage für das Maskottchen – weiß mit
+schwarzen Flecken, oranger Schnauze, Hörnern und Rollschuh-Rädern statt Hufen.
+
+Details in [`Assets/README.md`](Assets/README.md).
+
+---
+
+## Fahrplan
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 0 | Setup, Gerüst, Repository-Schicht, Live-Sync, Theme | ✅ fertig |
+| 1 | Tickets: Liste, Filter, Detail, Vim-Editor, Vorschau | offen |
+| 2 | Eisenhower-Matrix mit Drag & Drop | offen |
+| 3 | Kalender: Monat + Woche, fällige Tickets | offen |
+| 4 | Pixel-Kuh als Zustandsmaschine, Pixel-Icons, Pixel-Font | offen |
+| 5 | Spotify-Embed aus `settings.md` | offen |
+
+---
+
+## Problemlösung
+
+**Port 5173 oder 5174 ist belegt.**
+Die Ports sind fest eingestellt, damit Lesezeichen funktionieren. Wer sie belegt:
+
+```powershell
+netstat -ano | findstr :5173      # Windows
+lsof -i :5173                     # macOS / Linux
+```
+
+Zum Ändern: `server.port` und das Proxy-Ziel in `prodtool/vite.config.ts` sowie `PORT`
+in `prodtool/server/index.ts` anpassen – beide müssen zusammenpassen.
+
+**Die Oberfläche aktualisiert sich nicht, wenn ich in Neovim speichere.**
+Prüfe im Terminal, ob der `[api]`-Prozess noch läuft. Falls die Datei über ein
+Netzlaufwerk liegt, bekommt `chokidar` keine Dateisystem-Ereignisse; dann hilft
+`usePolling: true` in `prodtool/server/watcher.ts`.
+
+**„running scripts is disabled on this system" beim `npm`-Aufruf.**
+PowerShell-Richtlinie, ohne Adminrechte lösbar:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+**Ein Ticket taucht nicht auf.**
+Sehr wahrscheinlich ein Frontmatter-Fehler. Im Terminal steht dann eine Zeile wie
+`[tickets] T-0007-foo.md übersprungen: …` mit dem genauen Grund.
+
+**Überschriften sehen nicht nach Pixel-Schrift aus.**
+Richtig – die Schrift „Press Start 2P" wird erst in Phase 4 als lokale Datei
+eingebunden. Bis dahin greift die Ersatzschrift.
