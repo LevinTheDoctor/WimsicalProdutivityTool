@@ -36,7 +36,7 @@ const STATUS_FARBE: Record<TicketStatus, string> = {
  * das Objekt ein anderes, die ID bleibt dieselbe.
  */
 export function TicketsPanel({ daten, gewaehlt, setzeGewaehlt }: TicketsPanelProps) {
-  const { tickets, laedt, fehler, anlegen, aendern, loeschen } = daten
+  const { tickets, laedt, fehler, laeuftAnlegen, anlegen, aendern, loeschen } = daten
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'alle'>('alle')
   const [tagFilter, setTagFilter] = useState<string | null>(null)
 
@@ -66,7 +66,7 @@ export function TicketsPanel({ daten, gewaehlt, setzeGewaehlt }: TicketsPanelPro
 
   const neuAnlegen = async () => {
     const angelegt = await anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
-    setzeGewaehlt(angelegt.id)
+    if (angelegt !== null) setzeGewaehlt(angelegt.id)
   }
 
   if (fehler !== null) {
@@ -88,8 +88,9 @@ export function TicketsPanel({ daten, gewaehlt, setzeGewaehlt }: TicketsPanelPro
           <button
             type="button"
             onClick={() => void neuAnlegen()}
+            disabled={laeuftAnlegen}
             title="Neues Ticket"
-            className="bg-gruen p-1 text-hintergrund"
+            className="bg-gruen p-1 text-hintergrund disabled:bg-zeile disabled:text-gedimmt"
           >
             <LuPlus aria-hidden className="size-4" />
             <span className="sr-only">Neues Ticket</span>

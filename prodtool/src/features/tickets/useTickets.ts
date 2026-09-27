@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Ticket, TicketAenderung } from '../../../shared/types.ts'
 import { api, type NeuesTicket } from '../../shared/api.ts'
 import { useStream } from '../../shared/useStream.ts'
@@ -37,11 +37,30 @@ export function useTickets() {
   // Ändert jemand eine Datei – im Browser oder in Neovim – kommt das hier an.
   useStream('tickets', () => void laden())
 
+  /**
+   * Sperre gegen mehrfaches Anlegen.
+   *
+   * Hält man Enter auf der fokussierten Anlege-Schaltfläche gedrückt, wiederholt
+   * der Browser den Klick – ohne Sperre entstehen daraus in Sekunden hunderte
+   * Dateien auf der Platte. Ein Ref statt State, weil der Wert sofort gelten
+   * muss und nicht erst nach dem nächsten Render.
+   */
+  const legtAn = useRef(false)
+  const [laeuftAnlegen, setLaeuftAnlegen] = useState(false)
+
   const anlegen = useCallback(
     async (neu: NeuesTicket) => {
-      const angelegt = await api.ticketAnlegen(neu)
-      await laden()
-      return angelegt
+      if (legtAn.current) return null
+      legtAn.current = true
+      setLaeuftAnlegen(true)
+      try {
+        const angelegt = await api.ticketAnlegen(neu)
+        await laden()
+        return angelegt
+      } finally {
+        legtAn.current = false
+        setLaeuftAnlegen(false)
+      }
     },
     [laden],
   )
@@ -107,5 +126,15 @@ export function useTickets() {
     }
   }, [])
 
-  return { tickets, laedt, fehler, laden, anlegen, aendern, loeschen, verschieben }
+  return {
+    tickets,
+    laedt,
+    fehler,
+    laeuftAnlegen,
+    laden,
+    anlegen,
+    aendern,
+    loeschen,
+    verschieben,
+  }
 }

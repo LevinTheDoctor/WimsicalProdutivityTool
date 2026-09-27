@@ -12,6 +12,8 @@ interface DockProps {
   toeneAn: boolean
   schalteToene: () => void
   neuesTicket: () => void
+  /** Solange ein Ticket angelegt wird, bleibt die Schaltfläche gesperrt. */
+  legtTicketAn: boolean
   /** Ob Vergrößerung und Kuh-Animation laufen dürfen. */
   bewegungErlaubt: boolean
 }
@@ -26,6 +28,7 @@ export function Dock({
   toeneAn,
   schalteToene,
   neuesTicket,
+  legtTicketAn,
   bewegungErlaubt,
 }: DockProps) {
   const leisteRef = useRef<HTMLDivElement | null>(null)
@@ -100,6 +103,7 @@ export function Dock({
             label="Neues Ticket"
             index={ANSICHTEN.length}
             registriere={registriere}
+            gesperrt={legtTicketAn}
             beiKlick={() => {
               neuesTicket()
               spiele('klick')

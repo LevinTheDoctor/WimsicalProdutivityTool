@@ -5,6 +5,8 @@ interface DockSymbolProps {
   icon: string
   label: string
   aktiv?: boolean
+  /** Gesperrt, solange die zugehörige Aktion läuft. */
+  gesperrt?: boolean
   index: number
   registriere: (element: HTMLElement | null, index: number) => void
   beiKlick: () => void
@@ -22,6 +24,7 @@ export function DockSymbol({
   icon,
   label,
   aktiv = false,
+  gesperrt = false,
   index,
   registriere,
   beiKlick,
@@ -42,9 +45,13 @@ export function DockSymbol({
       type="button"
       onClick={beiKlick}
       onMouseEnter={beiHover}
+      // Gesperrt verhindert auch die Tastenwiederholung: Hält man Enter auf
+      // einer fokussierten Schaltfläche, feuert der Browser den Klick sonst
+      // im Dauerfeuer.
+      disabled={gesperrt}
       aria-current={aktiv ? 'page' : undefined}
       // `group` erlaubt es dem Tooltip unten, auf das Überfahren zu reagieren.
-      className="group relative flex shrink-0 flex-col items-center"
+      className="group relative flex shrink-0 flex-col items-center disabled:opacity-40"
       style={{
         // Nach oben wachsen statt das Layout zu verschieben.
         transform: 'scale(var(--skala, 1))',
