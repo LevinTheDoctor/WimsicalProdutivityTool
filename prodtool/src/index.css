@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+/*
+ * Dracula-Farbschema als Tailwind-Theme.
+ *
+ * `@theme` ist der Tailwind-v4-Weg, eigene Design-Tokens zu definieren: aus
+ * `--color-hintergrund` erzeugt Tailwind automatisch `bg-hintergrund`,
+ * `text-hintergrund`, `border-hintergrund` usw. Dadurch steht die Palette an
+ * genau einer Stelle und taucht nirgends als Hex-Wert im JSX auf.
+ */
+@theme {
+  --color-hintergrund: #282a36;
+  --color-flaeche: #21222c;
+  --color-zeile: #44475a;
+  --color-text: #f8f8f2;
+  --color-gedimmt: #6272a4;
+  --color-lila: #bd93f9;
+  --color-gruen: #50fa7b;
+  --color-pink: #ff79c6;
+  --color-orange: #ffb86c;
+  --color-rot: #ff5555;
+  --color-gelb: #f1fa8c;
+  --color-cyan: #8be9fd;
+
+  --font-pixel: 'Press Start 2P', 'Courier New', monospace;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
+}
+
+/*
+ * Grundlayout. Dark ist der einzige Modus – `color-scheme` sorgt dafür, dass
+ * auch Scrollbalken und Formularelemente des Browsers dunkel gerendert werden.
+ */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-hintergrund);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  /* Fließtext bleibt bewusst in einer gut lesbaren Schrift – die Pixel-Schrift
+     ist Überschriften und Akzenten vorbehalten, damit das Tool ruhig bleibt. */
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Pixel-Grafiken dürfen beim Hochskalieren nicht weichgezeichnet werden. */
+@utility pixelig {
+  image-rendering: pixelated;
+}
+
+/* Dezenter Fokusring in Akzentfarbe – Tastaturbedienung bleibt sichtbar. */
+:focus-visible {
+  outline: 2px solid var(--color-lila);
+  outline-offset: 2px;
+}
+
+/*
+ * Barrierefreiheit: Wer Bewegung reduziert haben möchte, bekommt keine
+ * Animationen. Dieselbe Abfrage wertet auch die Kuh-Zustandsmaschine aus.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
