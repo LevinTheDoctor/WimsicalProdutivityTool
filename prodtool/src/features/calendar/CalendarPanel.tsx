@@ -14,6 +14,8 @@ import {
 } from './kalenderModell.ts'
 
 interface CalendarPanelProps {
+  /** Die Termine liegen in der App, weil auch die Kuh sie braucht. */
+  termine: ReturnType<typeof useEvents>
   /** Fällige Tickets erscheinen als Einträge im Kalender. */
   tickets: Ticket[]
   /** Öffnet ein Ticket in der Ticketansicht. */
@@ -30,8 +32,8 @@ type Modus = (typeof MODI)[number]
  * einem Fälligkeitsdatum – deshalb bekommt das Panel die Ticketliste gereicht,
  * statt sie ein zweites Mal zu laden.
  */
-export function CalendarPanel({ tickets, oeffneTicket }: CalendarPanelProps) {
-  const { events, fehler, anlegen, aendern, loeschen } = useEvents()
+export function CalendarPanel({ termine, tickets, oeffneTicket }: CalendarPanelProps) {
+  const { events, fehler, anlegen, aendern, loeschen } = termine
   const [anker, setAnker] = useState(() => new Date())
   const [modus, setModus] = useState<Modus>('monat')
   /** Welcher Termin bearbeitet wird, oder ein Datum für einen neuen. */

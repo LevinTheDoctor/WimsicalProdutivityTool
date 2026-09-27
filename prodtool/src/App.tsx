@@ -4,9 +4,10 @@ import { setzeToene } from './shared/sound.ts'
 import { useMediaQuery } from './shared/useMediaQuery.ts'
 import { useSettings } from './shared/useSettings.ts'
 import { CalendarPanel } from './features/calendar/CalendarPanel.tsx'
+import { useEvents } from './features/calendar/useEvents.ts'
 import { Dock } from './features/dock/Dock.tsx'
 import { EisenhowerPanel } from './features/eisenhower/EisenhowerPanel.tsx'
-import { MascotPanel } from './features/mascot/MascotPanel.tsx'
+import { LinksPanel } from './features/links/LinksPanel.tsx'
 import { TicketsPanel } from './features/tickets/TicketsPanel.tsx'
 import { useTickets } from './features/tickets/useTickets.ts'
 
@@ -31,10 +32,13 @@ export default function App() {
   // Der Ticket-Zustand liegt hier oben, weil das Dock ebenfalls ein Ticket
   // anlegen können soll.
   const daten = useTickets()
+  // Termine liegen ebenfalls hier oben: Der Kalender braucht sie, und die Kuh
+  // erzählt in ihrer Sprechblase, was heute ansteht.
+  const termine = useEvents()
 
   // Die Einstellungen kommen aus data/settings.md und werden mitverfolgt –
   // eine dort geänderte Playlist wirkt sich sofort aus.
-  const settings = useSettings()
+  const { settings, speichern: speichereSettings } = useSettings()
 
   // Die Datei gibt die Vorgabe, der Schalter im Dock darf sie übersteuern.
   // Deshalb wird nur nachgezogen, wenn sich der **Dateiwert** ändert – sonst
@@ -94,9 +98,13 @@ export default function App() {
           <EisenhowerPanel daten={daten} oeffneTicket={oeffneTicket} />
         )}
         {ansicht === 'kalender' && (
-          <CalendarPanel tickets={daten.tickets} oeffneTicket={oeffneTicket} />
+          <CalendarPanel
+            termine={termine}
+            tickets={daten.tickets}
+            oeffneTicket={oeffneTicket}
+          />
         )}
-        {ansicht === 'kuh' && <MascotPanel />}
+        {ansicht === 'links' && <LinksPanel />}
       </main>
 
       <Dock
@@ -109,6 +117,10 @@ export default function App() {
         musikOffen={musikOffen}
         schalteMusik={() => setMusikOffen((vorher) => !vorher)}
         playlist={settings.spotifyPlaylist}
+        kuhSachen={settings.kuhSachen}
+        speichereKuhSachen={(sachen) => void speichereSettings({ kuhSachen: sachen })}
+        tickets={daten.tickets}
+        events={termine.events}
         bewegungErlaubt={bewegungErlaubt}
       />
     </div>

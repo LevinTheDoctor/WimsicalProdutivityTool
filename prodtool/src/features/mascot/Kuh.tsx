@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CalendarEvent, Ticket } from '../../../shared/types.ts'
 import { spiele } from '../../shared/sound.ts'
 import { holeZeiger } from '../dock/zeiger.ts'
+import { briefingZeilen } from './briefing.ts'
 import { abonniere } from './ereignisse.ts'
 import {
   DAUER,
@@ -15,54 +17,82 @@ interface KuhProps {
   /** Die Dock-Leiste, auf der die Kuh läuft. */
   leisteRef: React.RefObject<HTMLDivElement | null>
   bewegungErlaubt: boolean
-  /** Ob sie über vergrößerte Dock-Symbole springen soll. */
-  weichtAus: boolean
+  /** Ob sie auf das vergrößerte Dock reagieren soll. */
+  reagiertAufDock: boolean
+  /** Namen der getragenen Anziehsachen. */
+  sachen: string[]
+  tickets: Ticket[]
+  events: CalendarEvent[]
+  /** Klick auf die Kuh – öffnet den Ankleide-Kasten. */
+  beiKlick: () => void
+  /** Aus, solange der Ankleide-Kasten offen ist – sonst überlappen beide. */
+  zeigtBriefing: boolean
 }
 
 /** Laufgeschwindigkeit in Bildschirmpixeln pro Sekunde. */
 const TEMPO = 26
 
-/**
- * Ab diesem Abstand zum Mauszeiger fängt die Kuh an zu steigen. Er entspricht
- * grob dem Einflussbereich der Dock-Vergrößerung – genau dort ragt ein Symbol
- * aus der Leiste heraus, und genau dort muss sie darüber.
- */
-const AUSWEICH_RADIUS = 95
+/** Wie weit ein vergrößertes Dock-Symbol nach links und rechts „drückt". */
+const EINFLUSS = 95
 
-/** Wie hoch sie über ein vergrößertes Symbol steigt, in Pixeln. */
-const SPRUNGHOEHE = 34
+/** Wie hoch der Buckel unter dem Zeiger die Kuh anhebt, in Pixeln. */
+const BUCKEL_MAX = 30
+
+/** Erdbeschleunigung in Pixeln pro Sekunde², und wie stark sie abprallt. */
+const SCHWERKRAFT = 1100
+const ABPRALL = 0.32
+
+/** Anfangsgeschwindigkeit eines Hüpfers nach oben. */
+const SPRUNG = 260
 
 /**
  * Das Maskottchen: eine Pixel-Kuh auf Rollschuhen, die auf dem Dock hin und her
- * fährt, sich über erledigte Tickets freut und nach fünf Minuten einschläft.
+ * fährt.
  *
- * Position und Frame werden **direkt am Element** gesetzt statt über State –
+ * Sie steht nicht einfach auf einer geraden Linie: Unter dem Mauszeiger wölbt
+ * sich das Dock durch das vergrößerte Symbol nach oben, und die Kuh wird davon
+ * **angehoben**. Zieht der Zeiger weiter, verliert sie den Boden und **fällt**
+ * mit Schwerkraft zurück, mit einem kleinen Abpraller beim Aufkommen.
+ *
+ * Position, Höhe und Frame werden direkt am Element gesetzt statt über State –
  * sonst würde die Komponente sechzigmal pro Sekunde neu rendern.
  */
-export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
+export function Kuh({
+  leisteRef,
+  bewegungErlaubt,
+  reagiertAufDock,
+  sachen,
+  tickets,
+  events,
+  beiKlick,
+  zeigtBriefing,
+}: KuhProps) {
   const [manifest, setManifest] = useState<KuhManifest | null>(null)
   const [zustand, setZustand] = useState<KuhZustand>('rollen')
+  const [redet, setRedet] = useState(false)
+  // Die Blickrichtung steckt zusätzlich im State, weil die Sprechblase sie
+  // beim Rendern braucht. Gesetzt wird sie nur beim Wenden – also alle paar
+  // Sekunden, nicht in jedem Frame.
+  const [blicktLinks, setBlicktLinks] = useState(false)
 
-  const kuhRef = useRef<HTMLDivElement | null>(null)
-  // Laufzeitwerte in Refs: sie ändern sich pro Frame und dürfen kein Rendern auslösen.
+  const huelleRef = useRef<HTMLDivElement | null>(null)
+  // Laufzeitwerte in Refs: Sie ändern sich pro Frame und dürfen kein Rendern auslösen.
   const position = useRef(0)
   const richtung = useRef<1 | -1>(1)
+  const hoehe = useRef(0)
+  const steigen = useRef(0)
   const frame = useRef(0)
-  // Der Zustand wird zusätzlich in einem Ref gehalten, damit die
-  // Animationsschleife ihn lesen kann, ohne bei jedem Wechsel neu zu starten.
-  // Geschrieben wird im Effekt – während des Renders dürfen Refs nicht.
   const zustandRef = useRef<KuhZustand>('rollen')
   useEffect(() => {
     zustandRef.current = zustand
   }, [zustand])
 
-  /** Ereignis an die Zustandsmaschine geben. */
   const melde = useCallback((ereignis: KuhEreignis) => {
     setZustand((vorher) => naechsterZustand(vorher, ereignis))
   }, [])
 
-  // Manifest einmalig laden. Scheitert das, bleibt die Kuh einfach unsichtbar –
-  // das Tool soll wegen eines fehlenden Sprites nicht kaputtgehen.
+  // Manifest einmalig laden. Scheitert das, bleibt die Kuh unsichtbar – das
+  // Tool soll wegen eines fehlenden Sprites nicht kaputtgehen.
   useEffect(() => {
     let abgebrochen = false
     fetch('/sprites/kuh.json')
@@ -107,10 +137,10 @@ export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
   // Jubel von außen (erledigtes Ticket).
   useEffect(() => abonniere(() => melde('jubel')), [melde])
 
-  // Die eigentliche Animationsschleife: Frame weiterzählen und laufen.
+  // Die Animationsschleife: Frame weiterzählen, laufen, fallen.
   useEffect(() => {
     if (manifest === null) return
-    const element = kuhRef.current
+    const element = huelleRef.current
     if (element === null) return
 
     // Die PNGs sind vorskaliert; im Browser wird exakt halbiert.
@@ -118,8 +148,7 @@ export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
     const breite = manifest.frameBreite * skala
 
     if (!bewegungErlaubt) {
-      // Bei reduzierter Bewegung: erster Frame, feste Position, kein rAF.
-      element.style.backgroundPosition = '0px 0px'
+      element.style.setProperty('--bgx', '0px')
       element.style.transform = 'translate(0px, 0px)'
       return
     }
@@ -131,53 +160,75 @@ export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
 
     const schritt = (jetzt: number) => {
       if (!laufend) return
-      const delta = jetzt - letzte
+      // Bei einem Tab-Wechsel kann die Pause riesig sein – begrenzen, sonst
+      // schießt die Kuh beim Zurückkommen quer über den Bildschirm.
+      const delta = Math.min(jetzt - letzte, 100)
       letzte = jetzt
 
       const aktuell = manifest.zustaende[zustandRef.current]
 
-      // Frames weiterzählen.
       seitFrame += delta
       const frameDauer = 1000 / aktuell.fps
       if (seitFrame >= frameDauer) {
-        // Modulo statt Schleife: bei einem Tab-Wechsel kann delta groß sein.
-        frame.current = (frame.current + Math.floor(seitFrame / frameDauer)) % aktuell.frames
+        frame.current =
+          (frame.current + Math.floor(seitFrame / frameDauer)) % aktuell.frames
         seitFrame %= frameDauer
-        element.style.backgroundPosition = `${-frame.current * breite}px 0px`
+        // Eine Variable für alle Ebenen: Kuh und Kleidung teilen sich den Frame.
+        element.style.setProperty('--bgx', `${-frame.current * breite}px`)
       }
 
-      // Nur beim Rollen bewegt sie sich vorwärts.
+      // Waagerecht laufen – nur im Zustand „rollen".
       if (zustandRef.current === 'rollen') {
         const bahn = (leisteRef.current?.clientWidth ?? 0) - breite
         position.current += (richtung.current * TEMPO * delta) / 1000
         if (position.current <= 0) {
           position.current = 0
-          richtung.current = 1
+          if (richtung.current !== 1) {
+            richtung.current = 1
+            setBlicktLinks(false)
+          }
         } else if (position.current >= bahn) {
           position.current = Math.max(0, bahn)
-          richtung.current = -1
-        }
-      }
-
-      // Über ein vergrößertes Dock-Symbol steigen. Der Zeiger markiert die
-      // Stelle, an der ein Symbol am größten ist und aus der Leiste ragt.
-      let hoehe = 0
-      if (weichtAus) {
-        const zeiger = holeZeiger()
-        if (zeiger !== null) {
-          const abstand = Math.abs(position.current + breite / 2 - zeiger)
-          if (abstand < AUSWEICH_RADIUS) {
-            // Kosinus statt einer Geraden: Ansteigen und Absetzen laufen weich
-            // aus, das wirkt wie ein Sprung statt wie eine Rampe.
-            const naehe = 1 - abstand / AUSWEICH_RADIUS
-            hoehe = SPRUNGHOEHE * (1 - Math.cos(naehe * Math.PI)) / 2
+          if (richtung.current !== -1) {
+            richtung.current = -1
+            setBlicktLinks(true)
           }
         }
       }
 
-      // Spiegeln statt zweiter Sprite-Sätze: die Kuh ist nach rechts gezeichnet.
+      // Senkrecht: Wie hoch ist der Boden hier gerade?
+      let buckel = 0
+      if (reagiertAufDock) {
+        const zeiger = holeZeiger()
+        if (zeiger !== null) {
+          const abstand = Math.abs(position.current + breite / 2 - zeiger)
+          if (abstand < EINFLUSS) {
+            const naehe = 1 - abstand / EINFLUSS
+            // Dieselbe quadratische Kurve wie die Dock-Vergrößerung, damit die
+            // Kuh genau der Wölbung folgt, die sie anhebt.
+            buckel = BUCKEL_MAX * naehe ** 2
+          }
+        }
+      }
+
+      const sekunden = delta / 1000
+      if (hoehe.current <= buckel && steigen.current <= 0) {
+        // Auf dem Boden bzw. vom Buckel getragen.
+        if (steigen.current < -60) {
+          // Mit Schwung aufgekommen: kleiner Abpraller.
+          steigen.current = -steigen.current * ABPRALL
+        } else {
+          steigen.current = 0
+        }
+        hoehe.current = buckel
+      } else {
+        steigen.current -= SCHWERKRAFT * sekunden
+        hoehe.current += steigen.current * sekunden
+        if (hoehe.current < buckel) hoehe.current = buckel
+      }
+
       element.style.transform =
-        `translate(${position.current}px, ${-hoehe}px) scaleX(${richtung.current})`
+        `translate(${position.current}px, ${-hoehe.current}px) scaleX(${richtung.current})`
 
       id = requestAnimationFrame(schritt)
     }
@@ -187,7 +238,7 @@ export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
       laufend = false
       cancelAnimationFrame(id)
     }
-  }, [manifest, bewegungErlaubt, leisteRef, weichtAus])
+  }, [manifest, bewegungErlaubt, reagiertAufDock, leisteRef])
 
   // Bei jedem Zustandswechsel vorn im Sheet anfangen.
   useEffect(() => {
@@ -198,37 +249,90 @@ export function Kuh({ leisteRef, bewegungErlaubt, weichtAus }: KuhProps) {
 
   const skala = manifest.faktor / 2
   const breite = manifest.frameBreite * skala
-  const hoehe = manifest.frameHoehe * skala
+  const hoeheSprite = manifest.frameHoehe * skala
   const aktuell = manifest.zustaende[zustand]
 
-  return (
-    <div
-      ref={kuhRef}
-      onClick={() => {
-        melde('jubel')
-        spiele('muh')
-      }}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          melde('jubel')
-          spiele('muh')
-        }
-      }}
-      aria-label="Die Kuh anstupsen"
-      title="Anstupsen"
-      className="pixelig absolute bottom-full left-0 cursor-pointer"
+  /** Nur Sachen zeichnen, für die es auch wirklich Sprites gibt. */
+  const getragen = manifest.anziehsachen.filter((sache) => sachen.includes(sache.name))
+
+  const ebene = (bild: string, zIndex: number) => (
+    <span
+      key={bild}
+      aria-hidden
+      className="pixelig absolute inset-0"
       style={{
-        width: breite,
-        height: hoehe,
-        backgroundImage: `url(/sprites/${aktuell.datei})`,
-        // Das ganze Sheet auf halbe Größe bringen; `auto` hält das Seitenverhältnis.
-        backgroundSize: `${aktuell.frames * breite}px ${hoehe}px`,
+        zIndex,
+        backgroundImage: `url(/sprites/${bild})`,
+        backgroundSize: `${aktuell.frames * breite}px ${hoeheSprite}px`,
+        // `--bgx` setzt die Animationsschleife – alle Ebenen folgen ihr.
+        backgroundPosition: 'var(--bgx, 0px) 0px',
         backgroundRepeat: 'no-repeat',
         imageRendering: 'pixelated',
       }}
     />
+  )
+
+  const anstupsen = () => {
+    // Hüpfer: Startgeschwindigkeit nach oben, die Schwerkraft macht den Rest.
+    steigen.current = SPRUNG
+    setRedet(true)
+  }
+
+  return (
+    <div
+      ref={huelleRef}
+      className="absolute bottom-full left-0"
+      style={{ width: breite, height: hoeheSprite }}
+    >
+      {redet && zeigtBriefing && (
+        <Sprechblase
+          zeilen={briefingZeilen(tickets, events, new Date().toISOString().slice(0, 10))}
+          gespiegelt={blicktLinks}
+        />
+      )}
+
+      <button
+        type="button"
+        onPointerEnter={anstupsen}
+        onPointerLeave={() => setRedet(false)}
+        onFocus={anstupsen}
+        onBlur={() => setRedet(false)}
+        onClick={() => {
+          spiele('muh')
+          melde('jubel')
+          beiKlick()
+        }}
+        aria-label="Kuh anstupsen und anziehen"
+        title="Anstupsen – klicken zum Anziehen"
+        className="absolute inset-0 cursor-pointer"
+      >
+        {ebene(aktuell.datei, 0)}
+        {getragen.map((sache, index) => ebene(sache.dateien[zustand], index + 1))}
+      </button>
+    </div>
+  )
+}
+
+interface SprechblaseProps {
+  zeilen: string[]
+  /** Läuft die Kuh nach links, ist ihr Inhalt gespiegelt – das gilt nicht für Text. */
+  gespiegelt: boolean
+}
+
+/** Pixel-Sprechblase über der Kuh mit dem Tages-Briefing. */
+function Sprechblase({ zeilen, gespiegelt }: SprechblaseProps) {
+  return (
+    <div
+      // Die Hülle wird beim Laufen nach links gespiegelt; das hier dreht den
+      // Text wieder zurück, damit er lesbar bleibt.
+      style={gespiegelt ? { transform: 'scaleX(-1)' } : undefined}
+      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-60 -translate-x-1/2"
+    >
+      <div className="pixelrahmen m-1 bg-flaeche p-2 text-[11px] leading-snug text-text">
+        {zeilen.map((zeile) => (
+          <p key={zeile}>{zeile}</p>
+        ))}
+      </div>
+    </div>
   )
 }

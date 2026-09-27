@@ -1,8 +1,10 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ANSICHTEN, ANSICHT_TITEL, type Ansicht } from '../../shared/ansichten.ts'
 import { useMediaQuery } from '../../shared/useMediaQuery.ts'
 import { spiele } from '../../shared/sound.ts'
+import type { CalendarEvent, Ticket } from '../../../shared/types.ts'
 import { Kuh } from '../mascot/Kuh.tsx'
+import { KuhEditor } from '../mascot/KuhEditor.tsx'
 import { MusikPanel } from '../spotify/MusikPanel.tsx'
 import { DockSymbol } from './DockSymbol.tsx'
 import { useDockVergroesserung } from './useDockVergroesserung.ts'
@@ -19,6 +21,12 @@ interface DockProps {
   schalteMusik: () => void
   /** Playlist-Adresse aus `data/settings.md`. */
   playlist: string | undefined
+  /** Gespeicherte Anziehsachen der Kuh. */
+  kuhSachen: string[]
+  speichereKuhSachen: (sachen: string[]) => void
+  /** Für das Briefing in der Sprechblase. */
+  tickets: Ticket[]
+  events: CalendarEvent[]
   /** Ob Vergrößerung und Kuh-Animation laufen dürfen. */
   bewegungErlaubt: boolean
 }
@@ -37,8 +45,18 @@ export function Dock({
   musikOffen,
   schalteMusik,
   playlist,
+  kuhSachen,
+  speichereKuhSachen,
+  tickets,
+  events,
   bewegungErlaubt,
 }: DockProps) {
+  const [ankleidenOffen, setAnkleidenOffen] = useState(false)
+
+  // Zur Musik setzt sie automatisch die Kopfhörer auf – ohne dass das in
+  // den Einstellungen landet.
+  const automatisch = musikOffen ? ['kopfhoerer'] : []
+  const getragen = [...new Set([...kuhSachen, ...automatisch])]
   const leisteRef = useRef<HTMLDivElement | null>(null)
 
   // Vergrößern nur dort, wo es Sinn ergibt:
@@ -70,13 +88,26 @@ export function Dock({
           in dem die Kuh läuft – sonst stünde sie auf dem Panel statt auf dem Dock. */}
       <MusikPanel offen={musikOffen} playlist={playlist} />
 
+      <KuhEditor
+        offen={ankleidenOffen}
+        sachen={kuhSachen}
+        automatisch={automatisch}
+        speichern={speichereKuhSachen}
+        schliessen={() => setAnkleidenOffen(false)}
+      />
+
       <div className="pointer-events-auto relative">
         {/* Die Kuh gehört ins Dock-Gerüst, damit sie dessen Breite kennt und
             beim Fenstergrößenändern automatisch mitwandert. */}
         <Kuh
           leisteRef={leisteRef}
           bewegungErlaubt={bewegungErlaubt}
-          weichtAus={vergroessert}
+          reagiertAufDock={vergroessert}
+          sachen={getragen}
+          tickets={tickets}
+          events={events}
+          beiKlick={() => setAnkleidenOffen((vorher) => !vorher)}
+          zeigtBriefing={!ankleidenOffen}
         />
 
         <div
