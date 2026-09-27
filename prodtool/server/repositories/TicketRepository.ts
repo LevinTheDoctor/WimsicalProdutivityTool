@@ -1,6 +1,11 @@
 import { unlink } from 'node:fs/promises'
 import { z } from 'zod'
-import { QUADRANTEN, TICKET_STATUS, type Ticket } from '../../shared/types.ts'
+import {
+  QUADRANTEN,
+  TICKET_STATUS,
+  type Ticket,
+  type TicketAenderung,
+} from '../../shared/types.ts'
 import { sichererPfad, slugify, TICKETS_DIR } from '../paths.ts'
 import { lesen, markdownDateien, schreiben } from './markdown.ts'
 
@@ -127,21 +132,48 @@ export async function anlegen(ticket: Ticket): Promise<Ticket> {
 }
 
 /**
+ * Führt eine Teiländerung mit dem vorhandenen Ticket zusammen.
+ *
+ * Ein einfaches Spread reicht hier **nicht**: Felder, die der Aufrufer gar
+ * nicht erwähnt, dürfen nicht verschwinden, und `null` muss ein optionales
+ * Feld gezielt löschen. Genau das trennt diese Funktion sauber auf.
+ */
+function zusammenfuehren(vorhanden: Ticket, aenderung: TicketAenderung): Ticket {
+  const ergebnis: Ticket = { ...vorhanden }
+
+  if (aenderung.titel !== undefined) ergebnis.titel = aenderung.titel
+  if (aenderung.status !== undefined) ergebnis.status = aenderung.status
+  if (aenderung.tags !== undefined) ergebnis.tags = aenderung.tags
+  if (aenderung.body !== undefined) ergebnis.body = aenderung.body
+
+  // Bei den optionalen Feldern löscht `null` den Eintrag ganz.
+  if (aenderung.quadrant !== undefined) {
+    if (aenderung.quadrant === null) delete ergebnis.quadrant
+    else ergebnis.quadrant = aenderung.quadrant
+  }
+  if (aenderung.faellig !== undefined) {
+    if (aenderung.faellig === null) delete ergebnis.faellig
+    else ergebnis.faellig = aenderung.faellig
+  }
+
+  return ergebnis
+}
+
+/**
  * Aktualisiert ein Ticket teilweise. `null`, wenn die ID unbekannt ist.
  * Der Dateiname bleibt stabil, auch wenn sich der Titel ändert – so brechen
  * offene Editor-Puffer und Links nicht auf.
  */
 export async function aktualisieren(
   id: string,
-  aenderung: Partial<Omit<Ticket, 'id'>>,
+  aenderung: TicketAenderung,
 ): Promise<Ticket | null> {
   const dateiname = await dateinameZuId(id)
   if (dateiname === null) return null
   const eintrag = await ticketAusDatei(dateiname)
   if (eintrag === null) return null
 
-  // Spread-Reihenfolge: die Änderung überschreibt die alten Werte.
-  const aktualisiert: Ticket = { ...eintrag.ticket, ...aenderung }
+  const aktualisiert = zusammenfuehren(eintrag.ticket, aenderung)
   const pfad = sichererPfad(TICKETS_DIR, dateiname)
   await schreiben(pfad, zuFrontmatter(aktualisiert), aktualisiert.body)
   return aktualisiert

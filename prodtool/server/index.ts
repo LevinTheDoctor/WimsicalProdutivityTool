@@ -2,6 +2,8 @@ import { mkdir } from 'node:fs/promises'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
+import { z } from 'zod'
+import { QUADRANTEN, TICKET_STATUS, type Ticket } from '../shared/types.ts'
 import { DATA_DIR, EVENTS_DIR, TICKETS_DIR } from './paths.ts'
 import * as EventRepository from './repositories/EventRepository.ts'
 import * as SettingsRepository from './repositories/SettingsRepository.ts'
@@ -36,6 +38,88 @@ app.get('/api/tickets/:id', async (c) => {
   }
   const ticket = await TicketRepository.nachId(id)
   return ticket === null ? c.json({ fehler: 'Nicht gefunden' }, 404) : c.json(ticket)
+})
+
+/**
+ * Schemata für die schreibenden Routen. Alles, was der Browser schickt, wird
+ * hier geprüft – innerhalb der Anwendung sind die Typen danach verlässlich.
+ */
+const isoDatum = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format YYYY-MM-DD')
+
+// Die Feldregeln stehen einmal hier und werden von beiden Schemata benutzt.
+const FELDER = {
+  titel: z.string().trim().min(1).max(200),
+  status: z.enum(TICKET_STATUS),
+  quadrant: z.enum(QUADRANTEN),
+  faellig: isoDatum,
+  tags: z.array(z.string().trim().min(1)).max(20),
+  body: z.string().max(200_000),
+}
+
+/** Anlegen: nur der Titel ist Pflicht, der Rest bekommt sinnvolle Vorgaben. */
+const neuesTicketSchema = z.object({
+  titel: FELDER.titel,
+  status: FELDER.status.default('offen'),
+  quadrant: FELDER.quadrant.optional(),
+  faellig: FELDER.faellig.optional(),
+  tags: FELDER.tags.default([]),
+  body: FELDER.body.default(''),
+})
+
+/**
+ * Ändern: jedes Feld ist optional und hat **keine** Vorgabe.
+ *
+ * Das ist der Unterschied, der zählt: `neuesTicketSchema.partial()` würde die
+ * Vorgaben behalten und bei einem PATCH auf nur `status` stillschweigend Tags
+ * und Text leeren. `null` löscht ein optionales Feld gezielt.
+ */
+const ticketAenderungSchema = z.object({
+  titel: FELDER.titel.optional(),
+  status: FELDER.status.optional(),
+  quadrant: FELDER.quadrant.nullish(),
+  faellig: FELDER.faellig.nullish(),
+  tags: FELDER.tags.optional(),
+  body: FELDER.body.optional(),
+})
+
+app.post('/api/tickets', async (c) => {
+  const ergebnis = neuesTicketSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) {
+    return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+  }
+
+  const heute = new Date().toISOString().slice(0, 10)
+  const ticket: Ticket = {
+    id: await TicketRepository.naechsteId(),
+    erstellt: heute,
+    ...ergebnis.data,
+  }
+  return c.json(await TicketRepository.anlegen(ticket), 201)
+})
+
+app.patch('/api/tickets/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!TicketRepository.TICKET_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Ticket-ID' }, 400)
+  }
+  const ergebnis = ticketAenderungSchema.safeParse(await c.req.json().catch(() => null))
+  if (!ergebnis.success) {
+    return c.json({ fehler: z.prettifyError(ergebnis.error) }, 400)
+  }
+
+  const aktualisiert = await TicketRepository.aktualisieren(id, ergebnis.data)
+  return aktualisiert === null
+    ? c.json({ fehler: 'Nicht gefunden' }, 404)
+    : c.json(aktualisiert)
+})
+
+app.delete('/api/tickets/:id', async (c) => {
+  const id = c.req.param('id')
+  if (!TicketRepository.TICKET_ID_MUSTER.test(id)) {
+    return c.json({ fehler: 'Ungültige Ticket-ID' }, 400)
+  }
+  const geloescht = await TicketRepository.loeschen(id)
+  return geloescht ? c.body(null, 204) : c.json({ fehler: 'Nicht gefunden' }, 404)
 })
 
 app.get('/api/events', async (c) => c.json(await EventRepository.alle()))

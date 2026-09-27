@@ -56,6 +56,22 @@ export interface CalendarEvent {
   body: string
 }
 
+/**
+ * Teiländerung an einem Ticket.
+ *
+ * Ein **fehlendes** Feld bleibt unangetastet, `null` löscht ein optionales
+ * Feld. Diese Unterscheidung ist nötig, weil `JSON.stringify` Schlüssel mit
+ * `undefined` wegwirft – ohne `null` ließe sich ein Quadrant nie wieder leeren.
+ */
+export interface TicketAenderung {
+  titel?: string
+  status?: TicketStatus
+  quadrant?: Quadrant | null
+  faellig?: string | null
+  tags?: string[]
+  body?: string
+}
+
 /** Einstellungen aus `data/settings.md` (Frontmatter). */
 export interface Settings {
   /** Vollständige Spotify-Playlist-URL, wird in ein Embed umgewandelt. */
