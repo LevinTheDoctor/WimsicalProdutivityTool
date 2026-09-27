@@ -25,7 +25,12 @@ uv sync          # einmalig: Umgebung anlegen, Pillow installieren
 uv run assets    # Generator ausführen
 ```
 
-Ausgabe geht nach `../prodtool/public/sprites/`.
+Die Ausgabe geht nach `../prodtool/public/`:
+
+- `sprites/kuh-*.png` und `sprites/kuh.json` – die Sprite-Sheets des Maskottchens
+  und ihr Manifest (Framegröße, Frameanzahl, Tempo)
+- `sprites/icons/*.png` – Dock- und Quadranten-Symbole, je gedimmt und aktiv
+- `favicon.png` und `favicon-192.png` – der Kuhkopf als Browser-Symbol
 
 ## Aufbau
 
@@ -37,7 +42,9 @@ Assets/
 └─ src/assets/
    ├─ __init__.py        # Einstiegspunkt von `uv run assets`
    ├─ palette.py         # Farbpalette, deckungsgleich mit dem Dracula-Theme
-   └─ cow_sprites.py     # Sprite-Sheets der Kuh (ab Phase 4)
+   ├─ raster.py          # Zeichenraster → Bild, Sprite-Sheets, NEAREST
+   ├─ cow_sprites.py     # Kuh: Grundraster, Frames, Kopf fürs Favicon
+   └─ icons.py           # 16x16-Symbole fürs Dock und die Quadranten
 ```
 
 ### `palette.py`
@@ -66,7 +73,12 @@ Die handgezeichnete Vorlage: weiß mit schwarzen Flecken, orange Schnauze, Hörn
 Rollschuh-Räder statt Hufen. Die Datei dient als optische Referenz beim Bauen der
 Raster – sie wird nicht programmatisch eingelesen.
 
-## Stand
+### Ein Grundraster, viele Frames
 
-Phase 0 legt nur die Palette und die Zielpfade fest. `cow_sprites.py` mit den
-Zuständen `idle`, `rollen`, `freuen` und `schlafen` folgt in Phase 4.
+Ausgezeichnet ist nur **eine** Kuh. Die zwölf Frames der vier Zustände entstehen
+daraus durch kleine Pixel-Operationen: Augen schließen, Körper um ein Pixel
+anheben, Felgenmarkierung weiterdrehen, Funken oder ein `Z` darüberlegen. Das
+hält die Datei kurz und sorgt dafür, dass alle Zustände dieselbe Kuh zeigen.
+
+Die Kuh ist nur nach rechts gezeichnet – die Gegenrichtung spiegelt das Frontend
+per CSS.

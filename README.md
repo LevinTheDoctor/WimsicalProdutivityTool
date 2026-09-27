@@ -10,9 +10,10 @@ Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit dire
 Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
 sofort von selbst.
 
-> **Stand: Phase 1 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
-> bearbeiten, die Oberfläche ist Pixel-Art, und auf dem Dock fährt eine Kuh
-> Rollschuh. Matrix, Kalender und Spotify folgen.
+> **Stand: Phase 2 abgeschlossen.** Tickets lassen sich im Browser und in Neovim
+> bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop, die Oberfläche
+> ist Pixel-Art, und auf dem Dock fährt eine Kuh Rollschuh. Kalender und Spotify
+> folgen.
 
 ---
 
@@ -146,7 +147,7 @@ Die Navigation sitzt unten in einer Leiste, die sich wie das macOS-Dock verhält
 Symbol unter dem Mauszeiger wächst, die Nachbarn etwas weniger. Vergrößerte Symbole
 ragen bewusst **aus der Leiste heraus** statt abgeschnitten zu werden.
 
-- Links die Bereiche: **Tickets**, **Matrix** *(Phase 2)*, **Kalender** *(Phase 3)*,
+- Links die Bereiche: **Tickets**, **Matrix**, **Kalender** *(Phase 3)*,
   **Musik** *(Phase 5)*, **Kuh**
 - Rechts, hinter einem Trenner: **neues Ticket** und **Töne an/aus**
 
@@ -180,6 +181,24 @@ Links die Liste mit Filtern nach Status und Tags, rechts die Detailansicht:
 - Ändert sich die Datei von außen, während du etwas Ungespeichertes offen hast,
   erscheint ein Warnbalken mit der Wahl zwischen *Neu laden* und *Meine Fassung*.
   Ohne offene Änderungen zieht die Ansicht stillschweigend nach.
+
+### Die Eisenhower-Matrix
+
+Fünf Felder: die **Inbox** für alles noch nicht Einsortierte und die vier
+Quadranten **Sofort**, **Planen**, **Delegieren** und **Streichen**. Jedes Feld
+nennt seine Einordnung („wichtig · dringend") und was zu tun ist.
+
+Karten werden am **Griff links** gezogen – ein Klick auf die Karte selbst öffnet
+das Ticket stattdessen in der Ticketansicht. Diese Trennung ist Absicht: Eine
+Unterscheidung allein über die Ziehdistanz trifft man auf einem Touchpad kaum
+zuverlässig.
+
+Das Verschieben wirkt **sofort**, noch bevor der Server geantwortet hat. Schlägt
+das Schreiben fehl, springt genau diese eine Karte zurück und es erscheint eine
+Meldung – die übrigen Karten bleiben, wo sie sind, auch wenn zwischenzeitlich
+eine Änderung aus Neovim eingetroffen ist.
+
+Ohne Maus lässt sich der Quadrant in der Detailansicht eines Tickets setzen.
 
 ### Töne
 
@@ -335,10 +354,13 @@ WimsicalProdutivityTool/
    │     ├─ dock/             # Leiste mit Mac-Vergrößerung
    │     ├─ mascot/           # Kuh: Zustandsmaschine, Sprite-Animation
    │     ├─ tickets/          # Liste, Detail, CodeMirror-Editor
-   │     └─ eisenhower, calendar, spotify
-   └─ public/sprites/         # generierte Pixel-Grafiken (eingecheckt)
-      ├─ kuh-*.png, kuh.json  # Sprite-Sheets und ihr Manifest
-      └─ icons/               # Dock-Symbole, je gedimmt und aktiv
+   │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
+   │     └─ calendar, spotify
+   └─ public/
+      ├─ favicon.png          # Pixel-Kuhkopf, generiert
+      └─ sprites/             # generierte Pixel-Grafiken (eingecheckt)
+         ├─ kuh-*.png, kuh.json  # Sprite-Sheets und ihr Manifest
+         └─ icons/            # Dock- und Quadranten-Symbole
 ```
 
 ---
@@ -383,12 +405,12 @@ Details in [`Assets/README.md`](Assets/README.md).
 |---|---|---|
 | 0 | Setup, Gerüst, Repository-Schicht, Live-Sync, Theme | ✅ fertig |
 | 1 | Pixel-Optik, Dock, Kuh, Tickets mit Vim-Editor und Vorschau | ✅ fertig |
-| 2 | Eisenhower-Matrix mit Drag & Drop | offen |
+| 2 | Eisenhower-Matrix mit Drag & Drop, Favicon | ✅ fertig |
 | 3 | Kalender: Monat + Woche, fällige Tickets | offen |
 | 5 | Spotify-Embed aus `settings.md` | offen |
 
-Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen; offen sind daraus nur noch die
-Pixel-Marken für die Quadranten, die mit Phase 2 kommen.
+Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen und mit den Quadranten-Icons in
+Phase 2 abgeschlossen.
 
 ---
 

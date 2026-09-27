@@ -62,7 +62,8 @@ WimsicalProdutivityTool/
    │     ├─ dock/             # Mac-Dock mit Hover-Vergrößerung
    │     ├─ mascot/           # Kuh: Zustandsmaschine + Sprite-Animation
    │     ├─ tickets/          # Liste, Detail, Markdown-Editor
-   │     └─ eisenhower, calendar, spotify
+   │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
+   │     └─ calendar, spotify
    └─ data/
       ├─ tickets/             # T-0001-kurztitel.md
       ├─ events/              # 2026-10-02-kurztitel.md
@@ -129,16 +130,18 @@ nicht verändern.
   Dock am unteren Rand mit Mac-Vergrößerung, die Kuh läuft darauf hin und her und
   springt über vergrößerte Symbole, Ticketliste mit Filtern, Markdown-Editor mit
   Vim-Modus und Vorschau, schreibende API-Routen.
-- **Phase 2 – Eisenhower-Matrix:** Vier Quadranten + Inbox. Drag & Drop setzt
-  `quadrant` per `PATCH`. Optimistisches UI-Update mit Rollback bei Fehler.
+- **Phase 2 – Eisenhower-Matrix** ✔ Inbox plus vier Quadranten, Karten per
+  Drag & Drop (`@dnd-kit/core`). Das `PATCH` läuft optimistisch: Die Karte liegt
+  sofort am Ziel, bei einem Fehler wird genau dieses Ticket zurückgesetzt und
+  eine Meldung gezeigt. Pixel-Icons für die Felder, Favicon als Kuhkopf.
 - **Phase 3 – Kalender:** Eigene Monats- und Wochenansicht (keine große
   Kalender-Library), Termine anlegen/bearbeiten, fällige Tickets werden mit
   angezeigt. Woche beginnt Montag.
 - **Phase 4 – Pixel-Kuh** ✔ vorgezogen nach Phase 1. `cow_sprites.py` erzeugt die
   Kuh aus einem Zeichenraster (ein Zeichen = eine Palettenfarbe), `reference/kuh.png`
   ist die Vorlage. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`,
-  hochskaliert mit `Image.NEAREST`. Offen bleiben die Pixel-Icons für die
-  Quadranten-Marken (Phase 2).
+  hochskaliert mit `Image.NEAREST`. Die Quadranten-Icons und das Favicon kamen
+  mit Phase 2 dazu.
 - **Phase 5 – Spotify:** Offizielles Spotify-Embed per `iframe`, Playlist-URL aus
   `data/settings.md`, einklappbares Panel. Kein API-Key.
 
@@ -156,6 +159,11 @@ nicht verändern.
   ausschließlich der eigene SSE-Live-Sync zuständig.
 - **Das Dock darf nicht `overflow: auto` haben**, solange vergrößert wird: Ein
   wachsendes Symbol ragt heraus und würde sonst abgeschnitten.
+- **Ziehen und Klicken nicht über eine Mindestdistanz raten.** Die Karten haben
+  einen eigenen Griff; nur der startet das Ziehen. Auf Touch ist die Unterscheidung
+  sonst kaum zuverlässig zu treffen.
+- **Rollback nur für das betroffene Ticket**, nicht für die ganze Liste: Sonst
+  verwirft man eine Live-Sync-Aktualisierung, die zwischenzeitlich eingetroffen ist.
 
 ## Code-Stil
 
