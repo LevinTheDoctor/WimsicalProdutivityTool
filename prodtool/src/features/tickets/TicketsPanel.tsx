@@ -11,6 +11,9 @@ import type { useTickets } from './useTickets.ts'
 
 interface TicketsPanelProps {
   daten: ReturnType<typeof useTickets>
+  /** Liegt in der App, damit auch die Matrix ein Ticket öffnen kann. */
+  gewaehlt: string | null
+  setzeGewaehlt: (id: string | null) => void
 }
 
 /** Symbol je Status – react-icons für die funktionale Kleinteiligkeit. */
@@ -29,12 +32,11 @@ const STATUS_FARBE: Record<TicketStatus, string> = {
 /**
  * Ticketliste mit Filtern und Detailansicht.
  *
- * Die Auswahl steht als ID im State, nicht als Objekt: Nach dem Live-Sync ist
+ * Die Auswahl wird als ID geführt, nicht als Objekt: Nach dem Live-Sync ist
  * das Objekt ein anderes, die ID bleibt dieselbe.
  */
-export function TicketsPanel({ daten }: TicketsPanelProps) {
+export function TicketsPanel({ daten, gewaehlt, setzeGewaehlt }: TicketsPanelProps) {
   const { tickets, laedt, fehler, anlegen, aendern, loeschen } = daten
-  const [gewaehlt, setGewaehlt] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<TicketStatus | 'alle'>('alle')
   const [tagFilter, setTagFilter] = useState<string | null>(null)
 
@@ -64,7 +66,7 @@ export function TicketsPanel({ daten }: TicketsPanelProps) {
 
   const neuAnlegen = async () => {
     const angelegt = await anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
-    setGewaehlt(angelegt.id)
+    setzeGewaehlt(angelegt.id)
   }
 
   if (fehler !== null) {
@@ -155,7 +157,7 @@ export function TicketsPanel({ daten }: TicketsPanelProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setGewaehlt(ticket.id)}
+                    onClick={() => setzeGewaehlt(ticket.id)}
                     aria-current={istGewaehlt ? 'true' : undefined}
                     className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left text-sm ${
                       istGewaehlt ? 'bg-zeile text-text' : 'text-gedimmt hover:text-text'

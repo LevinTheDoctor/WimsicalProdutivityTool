@@ -20,6 +20,9 @@ import { useTickets } from './features/tickets/useTickets.ts'
 
 export default function App() {
   const [ansicht, setAnsicht] = useState<Ansicht>('tickets')
+  // Die Auswahl liegt hier oben, damit ein Klick auf eine Karte in der Matrix
+  // das Ticket in der Ticketansicht öffnen kann.
+  const [gewaehltesTicket, setGewaehltesTicket] = useState<string | null>(null)
   const [toeneAn, setToeneAn] = useState(true)
   // Wer im Betriebssystem „Bewegung reduzieren" einschaltet, soll das sofort
   // sehen – deshalb wird die Abfrage mitgehört und nicht nur einmal gelesen.
@@ -50,7 +53,14 @@ export default function App() {
   }
 
   const neuesTicket = async () => {
-    await daten.anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
+    const angelegt = await daten.anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
+    setGewaehltesTicket(angelegt.id)
+    setAnsicht('tickets')
+  }
+
+  /** Aus der Matrix heraus ein Ticket in der Ticketansicht öffnen. */
+  const oeffneTicket = (id: string) => {
+    setGewaehltesTicket(id)
     setAnsicht('tickets')
   }
 
@@ -72,8 +82,16 @@ export default function App() {
 
       {/* Unten Platz lassen: dort liegen Dock und Kuh. */}
       <main className="flex-1 p-4 pb-40 sm:p-6 sm:pb-44">
-        {ansicht === 'tickets' && <TicketsPanel daten={daten} />}
-        {ansicht === 'matrix' && <EisenhowerPanel />}
+        {ansicht === 'tickets' && (
+          <TicketsPanel
+            daten={daten}
+            gewaehlt={gewaehltesTicket}
+            setzeGewaehlt={setGewaehltesTicket}
+          />
+        )}
+        {ansicht === 'matrix' && (
+          <EisenhowerPanel daten={daten} oeffneTicket={oeffneTicket} />
+        )}
         {ansicht === 'kalender' && <CalendarPanel />}
         {ansicht === 'musik' && <SpotifyPanel />}
         {ansicht === 'kuh' && <MascotPanel />}

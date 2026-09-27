@@ -4,6 +4,7 @@ import { api, type NeuesTicket } from '../../shared/api.ts'
 import { useStream } from '../../shared/useStream.ts'
 import { feiere } from '../mascot/ereignisse.ts'
 import { spiele } from '../../shared/sound.ts'
+import { quadrantFuer, type Feld } from '../../shared/quadranten.ts'
 
 /**
  * Lädt die Tickets und hält sie über den Live-Sync aktuell.
@@ -68,5 +69,43 @@ export function useTickets() {
     [laden],
   )
 
-  return { tickets, laedt, fehler, laden, anlegen, aendern, loeschen }
+  /**
+   * Verschiebt ein Ticket in ein Feld der Matrix – **optimistisch**.
+   *
+   * Beim Ziehen muss die Karte sofort am Ziel liegen, sonst springt sie sichtbar
+   * zurück, bis der Server geantwortet hat. Schlägt das Schreiben fehl, wird
+   * genau dieses eine Ticket zurückgesetzt (nicht die ganze Liste) – so geht
+   * eine zwischenzeitlich eingetroffene Live-Sync-Aktualisierung nicht verloren.
+   *
+   * @returns eine Fehlermeldung, oder `null` bei Erfolg.
+   */
+  const verschieben = useCallback(async (id: string, feld: Feld) => {
+    const quadrant = quadrantFuer(feld)
+    let vorheriges: Ticket['quadrant']
+
+    setTickets((liste) =>
+      liste.map((ticket) => {
+        if (ticket.id !== id) return ticket
+        vorheriges = ticket.quadrant
+        return { ...ticket, quadrant: quadrant ?? undefined }
+      }),
+    )
+
+    try {
+      await api.ticketAendern(id, { quadrant })
+      spiele('verschoben')
+      return null
+    } catch (ursache) {
+      // Rollback nur für dieses Ticket.
+      setTickets((liste) =>
+        liste.map((ticket) =>
+          ticket.id === id ? { ...ticket, quadrant: vorheriges } : ticket,
+        ),
+      )
+      spiele('fehler')
+      return ursache instanceof Error ? ursache.message : 'Verschieben fehlgeschlagen'
+    }
+  }, [])
+
+  return { tickets, laedt, fehler, laden, anlegen, aendern, loeschen, verschieben }
 }
