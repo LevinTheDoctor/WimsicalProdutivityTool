@@ -1,0 +1,24 @@
+# Abhängigkeiten und Build-Ergebnisse
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python (Asset-Generator)
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+# Betriebssystem und Editoren
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*

@@ -1,0 +1,11 @@
+# Zielsystem ist Windows, entwickelt wird unter macOS: Zeilenenden werden im
+# Repository einheitlich als LF gespeichert. Editoren und Node kommen unter
+# Windows damit problemlos zurecht, und Diffs bleiben sauber.
+* text=auto eol=lf
+
+# Binärdateien nie anfassen.
+*.png binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
