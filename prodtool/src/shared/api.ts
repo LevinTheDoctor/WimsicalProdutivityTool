@@ -1,5 +1,6 @@
 import type {
   CalendarEvent,
+  CalendarEventAenderung,
   Settings,
   Ticket,
   TicketAenderung,
@@ -52,6 +53,12 @@ async function anfrage<T>(pfad: string, init?: RequestInit): Promise<T> {
 /** Felder, die beim Anlegen eines Tickets mitgegeben werden dürfen. */
 export type NeuesTicket = Partial<Omit<Ticket, 'id' | 'erstellt'>> & { titel: string }
 
+/** Beim Anlegen eines Termins sind Titel und Datum Pflicht. */
+export type NeuerTermin = Partial<Omit<CalendarEvent, 'id'>> & {
+  titel: string
+  datum: string
+}
+
 export const api = {
   health: () => anfrage<{ ok: boolean }>('/health'),
   tickets: () => anfrage<Ticket[]>('/tickets'),
@@ -66,5 +73,14 @@ export const api = {
   ticketLoeschen: (id: string) =>
     anfrage<null>(`/tickets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   events: () => anfrage<CalendarEvent[]>('/events'),
+  terminAnlegen: (termin: NeuerTermin) =>
+    anfrage<CalendarEvent>('/events', { method: 'POST', body: JSON.stringify(termin) }),
+  terminAendern: (id: string, aenderung: CalendarEventAenderung) =>
+    anfrage<CalendarEvent>(`/events/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(aenderung),
+    }),
+  terminLoeschen: (id: string) =>
+    anfrage<null>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   settings: () => anfrage<Settings>('/settings'),
 }

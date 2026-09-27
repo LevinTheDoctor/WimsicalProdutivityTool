@@ -54,6 +54,8 @@ export default function App() {
 
   const neuesTicket = async () => {
     const angelegt = await daten.anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
+    // `null` heißt: Es lief schon ein Anlegen, dieser Aufruf wurde abgewiesen.
+    if (angelegt === null) return
     setGewaehltesTicket(angelegt.id)
     setAnsicht('tickets')
   }
@@ -92,7 +94,9 @@ export default function App() {
         {ansicht === 'matrix' && (
           <EisenhowerPanel daten={daten} oeffneTicket={oeffneTicket} />
         )}
-        {ansicht === 'kalender' && <CalendarPanel />}
+        {ansicht === 'kalender' && (
+          <CalendarPanel tickets={daten.tickets} oeffneTicket={oeffneTicket} />
+        )}
         {ansicht === 'musik' && <SpotifyPanel />}
         {ansicht === 'kuh' && <MascotPanel />}
       </main>
@@ -103,6 +107,7 @@ export default function App() {
         toeneAn={toeneAn}
         schalteToene={schalteToene}
         neuesTicket={() => void neuesTicket()}
+        legtTicketAn={daten.laeuftAnlegen}
         bewegungErlaubt={bewegungErlaubt}
       />
     </div>
