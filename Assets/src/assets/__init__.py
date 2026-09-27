@@ -17,7 +17,8 @@ from .raster import sprite_sheet
 
 # Von src/assets/ drei Ebenen hoch zum Repo-Wurzelverzeichnis.
 REPO_WURZEL = Path(__file__).resolve().parents[3]
-SPRITE_ZIEL = REPO_WURZEL / "prodtool" / "public" / "sprites"
+PUBLIC = REPO_WURZEL / "prodtool" / "public"
+SPRITE_ZIEL = PUBLIC / "sprites"
 ICON_ZIEL = SPRITE_ZIEL / "icons"
 REFERENZ = Path(__file__).resolve().parents[2] / "reference"
 
@@ -51,6 +52,19 @@ def schreibe_icons() -> None:
     print(f"  icons/  ({len(icons.ICONS)} Symbole, je gedimmt und aktiv)")
 
 
+def schreibe_favicon() -> None:
+    """Erzeugt das Favicon als Kuhkopf in zwei Größen.
+
+    Zwei Dateien statt einer: 32 Pixel für den Tab – das ist das Doppelte der
+    Zeichnung und bleibt dadurch pixelgenau – und 192 Pixel für Lesezeichen und
+    den Startbildschirm, wo das Bild groß dargestellt wird.
+    """
+    for kante, faktor in ((32, 2), (192, 12)):
+        name = "favicon.png" if kante == 32 else f"favicon-{kante}.png"
+        sprite_sheet([cow_sprites.KUH_KOPF], faktor).save(PUBLIC / name)
+        print(f"  {name}  ({kante}x{kante})")
+
+
 def main() -> None:
     """Einstiegspunkt von `uv run assets`."""
     SPRITE_ZIEL.mkdir(parents=True, exist_ok=True)
@@ -59,6 +73,7 @@ def main() -> None:
 
     zustaende = schreibe_kuh()
     schreibe_icons()
+    schreibe_favicon()
 
     # Manifest: Framegröße und Geschwindigkeit stehen nur hier, damit das
     # Frontend keine Zahlen doppelt pflegen muss.

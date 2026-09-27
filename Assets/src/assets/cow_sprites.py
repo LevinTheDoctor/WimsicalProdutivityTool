@@ -41,6 +41,30 @@ KUH_BASIS: Raster = normiere(
     ]
 )
 
+# Kuhkopf von vorn für das Favicon. Eigene Zeichnung statt eines Ausschnitts
+# aus der Seitenansicht: Bei 16 Pixeln Kantenlänge muss jedes Pixel sitzen, und
+# frontal ist die Kuh auf Anhieb als Kuh zu erkennen.
+KUH_KOPF: Raster = normiere(
+    [
+        "................",
+        "..H..........H..",
+        "..HH........HH..",
+        "..KKKKKKKKKKKK..",
+        "..KWWWWWWWWWWK..",
+        "..KWAAWWWWAAWK..",
+        "..KWAAWWWWAAWK..",
+        "..KKKWWWWWWWWK..",
+        "..KKKWWWWWWWWK..",
+        "..KKNNNNNNNNKK..",
+        "...KNKNNNNKNK...",
+        "...KNNNNNNNNK...",
+        "...KKKKKKKKKK...",
+        "................",
+        "................",
+        "................",
+    ]
+)
+
 # Ein Rollschuh: Schiene plus zwei Räder. Die Räder sind 3x3 groß, damit ein
 # einzelnes helles Pixel auf der Felge als Drehung erkennbar ist.
 SCHUH: Raster = normiere(
