@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { LuMusic4 } from 'react-icons/lu'
-import { embedAdresse } from './spotifyEmbed.ts'
+import { LuExternalLink, LuMusic4 } from 'react-icons/lu'
+import { embedAdresse, spotifyAdresse } from './spotifyEmbed.ts'
 
 interface MusikPanelProps {
   offen: boolean
@@ -72,7 +72,7 @@ export function MusikPanel({ offen, playlist }: MusikPanelProps) {
       // geblendet. Eine Höhen-Animation ließe den Kasten beim Einhängen des
       // `iframe` noch auf null stehen (siehe oben).
       className={`pointer-events-auto w-[min(92vw,30rem)] overflow-hidden transition-opacity duration-200 ${
-        offen ? 'mb-4 h-44 opacity-100' : 'h-0 opacity-0'
+        offen ? 'mb-4 h-52 opacity-100' : 'h-0 opacity-0'
       }`}
     >
       {/* Derselbe kräftige Pixelrahmen wie am Dock, damit Panel und Leiste
@@ -97,12 +97,37 @@ export function MusikPanel({ offen, playlist }: MusikPanelProps) {
             // damit lädt der Spotify-Player nicht, und die offizielle
             // Einbindung verwendet ebenfalls keines. Vertretbar ist das, weil
             // die Adresse aus geprüftem Typ und geprüfter ID selbst gebaut wird.
-            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
+            //
+            // `storage-access` ist der entscheidende Eintrag für volle Titel
+            // statt 30-Sekunden-Ausschnitten: Chrome und Brave geben einem
+            // fremden Rahmen seine eigenen Cookies nur noch heraus, wenn er
+            // sie über die Storage Access API anfordern darf – und das muss
+            // die einbettende Seite hier ausdrücklich gestatten. Ohne den
+            // Eintrag sieht Spotify die Anmeldung nicht und schaltet auf
+            // Vorschau. `encrypted-media` braucht der Player für die
+            // DRM-Wiedergabe, `fullscreen` steht so auch in Spotifys eigener
+            // Einbindung.
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; storage-access"
             referrerPolicy="strict-origin-when-cross-origin"
             className="block border-0"
           />
         ) : (
           <div className="h-36" />
+        )}
+
+        {adresse !== null && (
+          <p className="mt-1 flex items-center gap-2 px-1 text-[10px] text-gedimmt">
+            <span>Nur Ausschnitte? Braucht Premium und ein Login bei Spotify.</span>
+            <a
+              href={spotifyAdresse(playlist) ?? '#'}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto flex shrink-0 items-center gap-1 text-lila hover:underline"
+            >
+              <LuExternalLink aria-hidden className="size-3" />
+              In Spotify öffnen
+            </a>
+          </p>
         )}
       </div>
     </div>

@@ -179,6 +179,11 @@ nicht verändern.
   `09:30` als Zahl. Nur reine ISO-Daten werden beim Schreiben entquotet.
 - **`hostname.endsWith('spotify.com')` ist keine Domainprüfung** – darauf passt
   auch `boesespotify.com`. Es muss die Domain selbst oder eine echte Subdomain sein.
+- **Ein fremder Rahmen bekommt seine Cookies nur mit `allow="storage-access"`.**
+  Ohne den Eintrag sieht das Spotify-Embed die Anmeldung nicht und schaltet auf
+  30-Sekunden-Vorschau. Notwendig, aber nicht hinreichend: Premium und ein
+  Login im selben Browser braucht es weiterhin, und Braves Shields blockieren
+  zusätzlich.
 - **Ein `iframe` lädt nie, wenn es seine Adresse bekommt, bevor es gezeichnet
   wurde.** Chrome hält es dann für unsichtbar und holt die Anfrage auch später
   nicht nach. Dasselbe gilt für `loading="lazy"` in einem zugeklappten Kasten.

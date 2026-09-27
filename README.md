@@ -250,11 +250,27 @@ Das Musik-Symbol im Dock klappt ein Panel mit dem offiziellen
 
 Im Tool wird **kein Konto verknüpft** – es gibt keinen API-Schlüssel und keine
 Anmeldung. Das `iframe` zeigt Spotifys eigene Seite, und die erkennt dich an
-deinem Browser-Login: Ohne Anmeldung gibt es 30-Sekunden-Ausschnitte, mit
-Anmeldung bei open.spotify.com **im selben Browser** und einem Premium-Konto
-die vollen Titel. Blockiert der Browser Drittanbieter-Cookies (Brave tut das
-standardmäßig), sieht das Embed deine Sitzung nicht – dann für
-`open.spotify.com` Cookies erlauben. Die Adresse kommt aus `spotifyPlaylist` in
+deinem Browser-Login.
+
+#### Warum steht da „Preview"?
+
+Das Embed spielt 30-Sekunden-Ausschnitte, solange es deine Spotify-Sitzung
+nicht sieht. Drei Dinge müssen zusammenkommen, damit volle Titel laufen:
+
+1. **Spotify Premium.** Ohne Premium gibt es im Embed grundsätzlich nur
+   Ausschnitte – daran lässt sich von außen nichts ändern.
+2. **Angemeldet bei open.spotify.com im selben Browser.** Das Tool reicht
+   nichts weiter; der Rahmen liest deine Sitzung selbst.
+3. **Der Rahmen muss an seine Cookies kommen.** Chrome und Brave geben einem
+   fremden Rahmen seine eigenen Cookies nur noch heraus, wenn er sie über die
+   Storage Access API anfordern darf. Das Tool gestattet das über
+   `allow="… storage-access"` am `iframe`. In **Brave** blockieren die Shields
+   trotzdem noch: Für `127.0.0.1` die Shields herunterfahren oder unter
+   *Einstellungen → Shields → Cookies* Drittanbieter-Cookies zulassen.
+
+Klappt es nicht oder willst du gar kein Premium: Unter dem Player steht
+**„In Spotify öffnen"** – das führt dieselbe Playlist in der Spotify-App oder
+im Web-Player auf, wo sie normal läuft. Das Tool bleibt daneben offen. Die Adresse kommt aus `spotifyPlaylist` in
 `data/settings.md` und wird mitverfolgt – änderst du sie in Neovim, wechselt
 der Player sofort. Kein API-Schlüssel, keine Anmeldung im Tool.
 

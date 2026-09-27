@@ -49,11 +49,8 @@ function zerlege(eingabe: string): { typ: string; id: string } | null {
   return { typ: teile[stelle] ?? '', id: teile[stelle + 1] ?? '' }
 }
 
-/**
- * Die Embed-Adresse zu einer Spotify-Playlist (oder einem Album, Track …).
- * `null`, wenn die Eingabe fehlt oder nicht erkannt wird.
- */
-export function embedAdresse(eingabe: string | undefined): string | null {
+/** Prüft die Eingabe und liefert das geprüfte Paar aus Typ und ID. */
+function geprueft(eingabe: string | undefined): { typ: Typ; id: string } | null {
   if (eingabe === undefined || eingabe.trim().length === 0) return null
 
   const zerlegt = zerlege(eingabe.trim())
@@ -61,7 +58,26 @@ export function embedAdresse(eingabe: string | undefined): string | null {
 
   const { typ, id } = zerlegt
   if (!istTyp(typ) || !ID_MUSTER.test(id)) return null
+  return { typ, id }
+}
 
+/**
+ * Die Embed-Adresse zu einer Spotify-Playlist (oder einem Album, Track …).
+ * `null`, wenn die Eingabe fehlt oder nicht erkannt wird.
+ */
+export function embedAdresse(eingabe: string | undefined): string | null {
+  const teile = geprueft(eingabe)
+  if (teile === null) return null
   // Selbst zusammengebaut – hier steht garantiert nichts aus der Eingabe.
-  return `https://open.spotify.com/embed/${typ}/${id}?utm_source=generator`
+  return `https://open.spotify.com/embed/${teile.typ}/${teile.id}?utm_source=generator`
+}
+
+/**
+ * Die normale Spotify-Adresse – für den Ausweg „In Spotify öffnen", wenn das
+ * Embed nur Ausschnitte spielt. Ebenfalls selbst zusammengebaut.
+ */
+export function spotifyAdresse(eingabe: string | undefined): string | null {
+  const teile = geprueft(eingabe)
+  if (teile === null) return null
+  return `https://open.spotify.com/${teile.typ}/${teile.id}`
 }
