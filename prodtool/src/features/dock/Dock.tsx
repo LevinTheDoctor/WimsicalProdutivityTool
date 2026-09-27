@@ -1,0 +1,118 @@
+import { useState, useRef } from 'react'
+import { ANSICHTEN, ANSICHT_TITEL, type Ansicht } from '../../shared/ansichten.ts'
+import { spiele } from '../../shared/sound.ts'
+import { Kuh } from '../mascot/Kuh.tsx'
+import { DockSymbol } from './DockSymbol.tsx'
+import { useDockVergroesserung } from './useDockVergroesserung.ts'
+
+interface DockProps {
+  ansicht: Ansicht
+  setzeAnsicht: (ansicht: Ansicht) => void
+  toeneAn: boolean
+  schalteToene: () => void
+  neuesTicket: () => void
+  /** Ob Vergrößerung und Kuh-Animation laufen dürfen. */
+  bewegungErlaubt: boolean
+}
+
+/**
+ * Das Dock am unteren Rand – Navigation links, Schnellaktionen rechts,
+ * getrennt wie im Vorbild. Darauf läuft die Kuh hin und her.
+ */
+export function Dock({
+  ansicht,
+  setzeAnsicht,
+  toeneAn,
+  schalteToene,
+  neuesTicket,
+  bewegungErlaubt,
+}: DockProps) {
+  const leisteRef = useRef<HTMLDivElement | null>(null)
+
+  // Vergrößern nur dort, wo es Sinn ergibt: mit einem echten Zeigegerät und
+  // wenn keine reduzierte Bewegung gewünscht ist. Auf Touch gibt es kein
+  // Hover, dort bliebe die Leiste sonst in einem halb vergrößerten Zustand.
+  const [zeigergeraet] = useState(
+    () => window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+  )
+  const vergroessert = bewegungErlaubt && zeigergeraet
+
+  const { registriere, beiMausbewegung, beiVerlassen } = useDockVergroesserung(
+    vergroessert,
+    leisteRef,
+  )
+
+  /** Beim Überfahren eines neuen Symbols ein sehr leiser Hauch. */
+  const hover = () => spiele('hover')
+
+  const wechsle = (ziel: Ansicht) => {
+    setzeAnsicht(ziel)
+    spiele('klick')
+  }
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4">
+      <div className="pointer-events-auto relative">
+        {/* Die Kuh gehört ins Dock-Gerüst, damit sie dessen Breite kennt und
+            beim Fenstergrößenändern automatisch mitwandert. */}
+        <Kuh
+          leisteRef={leisteRef}
+          bewegungErlaubt={bewegungErlaubt}
+          weichtAus={vergroessert}
+        />
+
+        <div
+          ref={leisteRef}
+          onMouseMove={beiMausbewegung}
+          onMouseLeave={beiVerlassen}
+          // Beim Vergrößern muss die Leiste **sichtbar überlaufen**: Ein
+          // wachsendes Symbol ragt oben heraus, mit `overflow: auto` würde es
+          // abgeschnitten. Ohne Vergrößerung (Touch) darf stattdessen
+          // gescrollt werden, damit auf schmalen Geräten alles erreichbar ist.
+          className={`pixelrahmen-dick flex max-w-[92vw] items-end gap-3 bg-flaeche px-4 py-2 sm:gap-4 sm:px-5 ${
+            vergroessert ? 'overflow-visible' : 'overflow-x-auto'
+          }`}
+        >
+          {ANSICHTEN.map((ziel, index) => (
+            <DockSymbol
+              key={ziel}
+              icon={ziel}
+              label={ANSICHT_TITEL[ziel]}
+              aktiv={ziel === ansicht}
+              index={index}
+              registriere={registriere}
+              beiKlick={() => wechsle(ziel)}
+              beiHover={hover}
+            />
+          ))}
+
+          {/* Pixel-Trenner zwischen Bereichen und Aktionen. */}
+          <span
+            aria-hidden
+            className="mb-2 h-8 w-1 shrink-0 self-center bg-zeile"
+          />
+
+          <DockSymbol
+            icon="neu"
+            label="Neues Ticket"
+            index={ANSICHTEN.length}
+            registriere={registriere}
+            beiKlick={() => {
+              neuesTicket()
+              spiele('klick')
+            }}
+            beiHover={hover}
+          />
+          <DockSymbol
+            icon={toeneAn ? 'ton-an' : 'ton-aus'}
+            label={toeneAn ? 'Töne aus' : 'Töne an'}
+            index={ANSICHTEN.length + 1}
+            registriere={registriere}
+            beiKlick={schalteToene}
+            beiHover={hover}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
