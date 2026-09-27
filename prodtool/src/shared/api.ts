@@ -1,4 +1,9 @@
-import type { CalendarEvent, Settings, Ticket } from '../../shared/types.ts'
+import type {
+  CalendarEvent,
+  Settings,
+  Ticket,
+  TicketAenderung,
+} from '../../shared/types.ts'
 
 /**
  * Dünner Zugriff auf das Backend.
@@ -39,13 +44,27 @@ async function anfrage<T>(pfad: string, init?: RequestInit): Promise<T> {
     throw new ApiFehler(text.length > 0 ? text : antwort.statusText, antwort.status)
   }
 
+  // 204 hat keinen Rumpf; `json()` würde hier werfen.
+  if (antwort.status === 204) return null as T
   return (await antwort.json()) as T
 }
+
+/** Felder, die beim Anlegen eines Tickets mitgegeben werden dürfen. */
+export type NeuesTicket = Partial<Omit<Ticket, 'id' | 'erstellt'>> & { titel: string }
 
 export const api = {
   health: () => anfrage<{ ok: boolean }>('/health'),
   tickets: () => anfrage<Ticket[]>('/tickets'),
   ticket: (id: string) => anfrage<Ticket>(`/tickets/${encodeURIComponent(id)}`),
+  ticketAnlegen: (ticket: NeuesTicket) =>
+    anfrage<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(ticket) }),
+  ticketAendern: (id: string, aenderung: TicketAenderung) =>
+    anfrage<Ticket>(`/tickets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(aenderung),
+    }),
+  ticketLoeschen: (id: string) =>
+    anfrage<null>(`/tickets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   events: () => anfrage<CalendarEvent[]>('/events'),
   settings: () => anfrage<Settings>('/settings'),
 }
