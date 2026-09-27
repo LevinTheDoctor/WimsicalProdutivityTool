@@ -23,5 +23,47 @@
       "frames": 2,
       "fps": 1
     }
-  }
+  },
+  "anziehsachen": [
+    {
+      "name": "hut",
+      "beschriftung": "Hut",
+      "dateien": {
+        "idle": "kuh-hut-idle.png",
+        "rollen": "kuh-hut-rollen.png",
+        "freuen": "kuh-hut-freuen.png",
+        "schlafen": "kuh-hut-schlafen.png"
+      }
+    },
+    {
+      "name": "brille",
+      "beschriftung": "Sonnenbrille",
+      "dateien": {
+        "idle": "kuh-brille-idle.png",
+        "rollen": "kuh-brille-rollen.png",
+        "freuen": "kuh-brille-freuen.png",
+        "schlafen": "kuh-brille-schlafen.png"
+      }
+    },
+    {
+      "name": "kopfhoerer",
+      "beschriftung": "Kopfhörer",
+      "dateien": {
+        "idle": "kuh-kopfhoerer-idle.png",
+        "rollen": "kuh-kopfhoerer-rollen.png",
+        "freuen": "kuh-kopfhoerer-freuen.png",
+        "schlafen": "kuh-kopfhoerer-schlafen.png"
+      }
+    },
+    {
+      "name": "becher",
+      "beschriftung": "Kaffeebecher",
+      "dateien": {
+        "idle": "kuh-becher-idle.png",
+        "rollen": "kuh-becher-rollen.png",
+        "freuen": "kuh-becher-freuen.png",
+        "schlafen": "kuh-becher-schlafen.png"
+      }
+    }
+  ]
 }

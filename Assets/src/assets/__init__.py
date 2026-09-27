@@ -27,15 +27,38 @@ FAKTOR = 4
 
 
 def schreibe_kuh() -> dict[str, object]:
-    """Erzeugt die vier Sprite-Sheets und liefert die Daten fürs Manifest."""
+    """Erzeugt die Sprite-Sheets der Kuh und liefert die Daten fürs Manifest."""
     zustaende: dict[str, object] = {}
-    for name, (frames_bauen, fps) in cow_sprites.ZUSTAENDE.items():
-        frames = frames_bauen()
+    for name, frames in cow_sprites.ZUSTANDS_FRAMES.items():
+        fps = cow_sprites.ZUSTANDS_TEMPO[name]
         datei = f"kuh-{name}.png"
-        sprite_sheet(frames, FAKTOR).save(SPRITE_ZIEL / datei)
+        bilder = [cow_sprites.kuh_frame(frame) for frame in frames]
+        sprite_sheet(bilder, FAKTOR).save(SPRITE_ZIEL / datei)
         zustaende[name] = {"datei": datei, "frames": len(frames), "fps": fps}
         print(f"  {datei}  ({len(frames)} Frames, {fps} fps)")
     return zustaende
+
+
+def schreibe_anziehsachen() -> list[dict[str, object]]:
+    """Erzeugt je Anziehsache und Zustand ein eigenes Sprite-Sheet.
+
+    Eine Ebene je Teil statt einer Zeichnung je Kombination: Bei vier Teilen
+    wären das sonst sechzehn Sätze pro Zustand. Das Frontend legt die Ebenen
+    einfach übereinander – sie teilen sich Leinwand und Bewegung.
+    """
+    sachen: list[dict[str, object]] = []
+    for sache in cow_sprites.ANZIEHSACHEN:
+        dateien: dict[str, str] = {}
+        for zustand, frames in cow_sprites.ZUSTANDS_FRAMES.items():
+            datei = f"kuh-{sache.name}-{zustand}.png"
+            bilder = [cow_sprites.sache_frame(frame, sache) for frame in frames]
+            sprite_sheet(bilder, FAKTOR).save(SPRITE_ZIEL / datei)
+            dateien[zustand] = datei
+        sachen.append(
+            {"name": sache.name, "beschriftung": sache.beschriftung, "dateien": dateien}
+        )
+        print(f"  kuh-{sache.name}-*.png  ({sache.beschriftung})")
+    return sachen
 
 
 def schreibe_icons() -> None:
@@ -72,6 +95,7 @@ def main() -> None:
     print(f"  Vorlage: {REFERENZ / 'kuh.png'}")
 
     zustaende = schreibe_kuh()
+    anziehsachen = schreibe_anziehsachen()
     schreibe_icons()
     schreibe_favicon()
 
@@ -82,6 +106,7 @@ def main() -> None:
         "frameHoehe": cow_sprites.FRAME_HOEHE,
         "faktor": FAKTOR,
         "zustaende": zustaende,
+        "anziehsachen": anziehsachen,
     }
     (SPRITE_ZIEL / "kuh.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
