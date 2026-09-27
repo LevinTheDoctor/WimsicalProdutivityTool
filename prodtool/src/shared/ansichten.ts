@@ -5,7 +5,10 @@
  * braucht – so gibt es keine zweite Aufzählung, die auseinanderlaufen könnte.
  */
 
-export const ANSICHTEN = ['tickets', 'matrix', 'kalender', 'musik', 'kuh'] as const
+// Musik steht bewusst **nicht** hier: Es ist kein Bereich, sondern ein
+// einklappbares Panel über dem Dock. Als eigener Bereich würde die Wiedergabe
+// bei jedem Wechsel abbrechen.
+export const ANSICHTEN = ['tickets', 'matrix', 'kalender', 'kuh'] as const
 export type Ansicht = (typeof ANSICHTEN)[number]
 
 /** Beschriftung im Dock-Tooltip. Der Icon-Dateiname ist gleich dem Schlüssel. */
@@ -13,6 +16,5 @@ export const ANSICHT_TITEL: Record<Ansicht, string> = {
   tickets: 'Tickets',
   matrix: 'Matrix',
   kalender: 'Kalender',
-  musik: 'Musik',
   kuh: 'Kuh',
 }

@@ -3,6 +3,7 @@ import { ANSICHTEN, ANSICHT_TITEL, type Ansicht } from '../../shared/ansichten.t
 import { useMediaQuery } from '../../shared/useMediaQuery.ts'
 import { spiele } from '../../shared/sound.ts'
 import { Kuh } from '../mascot/Kuh.tsx'
+import { MusikPanel } from '../spotify/MusikPanel.tsx'
 import { DockSymbol } from './DockSymbol.tsx'
 import { useDockVergroesserung } from './useDockVergroesserung.ts'
 
@@ -14,6 +15,10 @@ interface DockProps {
   neuesTicket: () => void
   /** Solange ein Ticket angelegt wird, bleibt die Schaltfläche gesperrt. */
   legtTicketAn: boolean
+  musikOffen: boolean
+  schalteMusik: () => void
+  /** Playlist-Adresse aus `data/settings.md`. */
+  playlist: string | undefined
   /** Ob Vergrößerung und Kuh-Animation laufen dürfen. */
   bewegungErlaubt: boolean
 }
@@ -29,6 +34,9 @@ export function Dock({
   schalteToene,
   neuesTicket,
   legtTicketAn,
+  musikOffen,
+  schalteMusik,
+  playlist,
   bewegungErlaubt,
 }: DockProps) {
   const leisteRef = useRef<HTMLDivElement | null>(null)
@@ -57,7 +65,11 @@ export function Dock({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center pb-4">
+      {/* Das Musik-Panel sitzt über der Leiste, aber außerhalb des Bereichs,
+          in dem die Kuh läuft – sonst stünde sie auf dem Panel statt auf dem Dock. */}
+      <MusikPanel offen={musikOffen} playlist={playlist} />
+
       <div className="pointer-events-auto relative">
         {/* Die Kuh gehört ins Dock-Gerüst, damit sie dessen Breite kennt und
             beim Fenstergrößenändern automatisch mitwandert. */}
@@ -99,9 +111,21 @@ export function Dock({
           />
 
           <DockSymbol
+            icon="musik"
+            label={musikOffen ? 'Musik zuklappen' : 'Musik aufklappen'}
+            aktiv={musikOffen}
+            index={ANSICHTEN.length}
+            registriere={registriere}
+            beiKlick={() => {
+              schalteMusik()
+              spiele('klick')
+            }}
+            beiHover={hover}
+          />
+          <DockSymbol
             icon="neu"
             label="Neues Ticket"
-            index={ANSICHTEN.length}
+            index={ANSICHTEN.length + 1}
             registriere={registriere}
             gesperrt={legtTicketAn}
             beiKlick={() => {
@@ -113,7 +137,7 @@ export function Dock({
           <DockSymbol
             icon={toeneAn ? 'ton-an' : 'ton-aus'}
             label={toeneAn ? 'Töne aus' : 'Töne an'}
-            index={ANSICHTEN.length + 1}
+            index={ANSICHTEN.length + 2}
             registriere={registriere}
             beiKlick={schalteToene}
             beiHover={hover}

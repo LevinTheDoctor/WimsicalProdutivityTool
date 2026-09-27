@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
-import { api } from './shared/api.ts'
 import { ANSICHT_TITEL, type Ansicht } from './shared/ansichten.ts'
 import { setzeToene } from './shared/sound.ts'
 import { useMediaQuery } from './shared/useMediaQuery.ts'
+import { useSettings } from './shared/useSettings.ts'
 import { CalendarPanel } from './features/calendar/CalendarPanel.tsx'
 import { Dock } from './features/dock/Dock.tsx'
 import { EisenhowerPanel } from './features/eisenhower/EisenhowerPanel.tsx'
 import { MascotPanel } from './features/mascot/MascotPanel.tsx'
-import { SpotifyPanel } from './features/spotify/SpotifyPanel.tsx'
 import { TicketsPanel } from './features/tickets/TicketsPanel.tsx'
 import { useTickets } from './features/tickets/useTickets.ts'
 
@@ -23,6 +22,7 @@ export default function App() {
   // Die Auswahl liegt hier oben, damit ein Klick auf eine Karte in der Matrix
   // das Ticket in der Ticketansicht öffnen kann.
   const [gewaehltesTicket, setGewaehltesTicket] = useState<string | null>(null)
+  const [musikOffen, setMusikOffen] = useState(false)
   const [toeneAn, setToeneAn] = useState(true)
   // Wer im Betriebssystem „Bewegung reduzieren" einschaltet, soll das sofort
   // sehen – deshalb wird die Abfrage mitgehört und nicht nur einmal gelesen.
@@ -32,25 +32,24 @@ export default function App() {
   // anlegen können soll.
   const daten = useTickets()
 
-  // Die Ton-Einstellung kommt aus data/settings.md – wie alles andere also
-  // direkt im Editor änderbar.
-  useEffect(() => {
-    api
-      .settings()
-      .then((einstellungen) => {
-        setToeneAn(einstellungen.sounds)
-        setzeToene(einstellungen.sounds)
-      })
-      .catch(() => {
-        // Ohne Backend bleibt es bei der Vorgabe „an".
-      })
-  }, [])
+  // Die Einstellungen kommen aus data/settings.md und werden mitverfolgt –
+  // eine dort geänderte Playlist wirkt sich sofort aus.
+  const settings = useSettings()
 
-  const schalteToene = () => {
-    const neu = !toeneAn
-    setToeneAn(neu)
-    setzeToene(neu)
+  // Die Datei gibt die Vorgabe, der Schalter im Dock darf sie übersteuern.
+  // Deshalb wird nur nachgezogen, wenn sich der **Dateiwert** ändert – sonst
+  // würde jedes Neuladen der Einstellungen den Schalter zurückstellen.
+  const [letzterDateiwert, setLetzterDateiwert] = useState(settings.sounds)
+  if (letzterDateiwert !== settings.sounds) {
+    setLetzterDateiwert(settings.sounds)
+    setToeneAn(settings.sounds)
   }
+
+  useEffect(() => {
+    setzeToene(toeneAn)
+  }, [toeneAn])
+
+  const schalteToene = () => setToeneAn((vorher) => !vorher)
 
   const neuesTicket = async () => {
     const angelegt = await daten.anlegen({ titel: 'Neues Ticket', body: '## Problem\n\n' })
@@ -97,7 +96,6 @@ export default function App() {
         {ansicht === 'kalender' && (
           <CalendarPanel tickets={daten.tickets} oeffneTicket={oeffneTicket} />
         )}
-        {ansicht === 'musik' && <SpotifyPanel />}
         {ansicht === 'kuh' && <MascotPanel />}
       </main>
 
@@ -108,6 +106,9 @@ export default function App() {
         schalteToene={schalteToene}
         neuesTicket={() => void neuesTicket()}
         legtTicketAn={daten.laeuftAnlegen}
+        musikOffen={musikOffen}
+        schalteMusik={() => setMusikOffen((vorher) => !vorher)}
+        playlist={settings.spotifyPlaylist}
         bewegungErlaubt={bewegungErlaubt}
       />
     </div>
