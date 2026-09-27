@@ -8,12 +8,23 @@ import { lesen } from './markdown.ts'
  * ohne Pfadprüfung – der Pfad ist fest verdrahtet und stammt nie aus Eingaben.
  */
 
+/**
+ * Gehört der Hostname wirklich zu Spotify?
+ *
+ * `hostname.endsWith('spotify.com')` reichte **nicht**: Darauf passt auch
+ * `boesespotify.com`. Es muss die Domain selbst sein oder eine Subdomain davon.
+ */
+function istSpotifyHost(hostname: string): boolean {
+  const klein = hostname.toLowerCase()
+  return klein === 'spotify.com' || klein.endsWith('.spotify.com')
+}
+
 const settingsFrontmatter = z.object({
   // Nur echte Spotify-Links zulassen; alles andere wird verworfen statt eingebettet.
   spotifyPlaylist: z
     .string()
     .url()
-    .refine((wert) => new URL(wert).hostname.endsWith('spotify.com'), {
+    .refine((wert) => istSpotifyHost(new URL(wert).hostname), {
       message: 'Nur URLs von spotify.com sind erlaubt',
     })
     .optional()

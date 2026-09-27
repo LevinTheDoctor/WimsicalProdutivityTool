@@ -22,7 +22,12 @@ export default defineConfig({
       // Seite komplett neu laden – mitten im Tippen und bei jedem Speichern
       // aus Neovim. Für Datenänderungen ist ausschließlich der eigene
       // SSE-Live-Sync zuständig.
-      ignored: ['**/data/**'],
+      //
+      // Wichtig: Diese Liste **ersetzt** Vites Vorgaben. `node_modules` und
+      // `.git` müssen deshalb mit aufgeführt werden – sonst beobachtet der
+      // Watcher zehntausende Dateien mit, was ihn ausbremst und dazu führen
+      // kann, dass neue Quelldateien nicht mehr erkannt werden.
+      ignored: ['**/node_modules/**', '**/.git/**', '**/dist/**', '**/data/**'],
     },
     proxy: {
       '/api': {
