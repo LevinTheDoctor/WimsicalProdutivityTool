@@ -1,10 +1,10 @@
 [project]
 name = "assets"
 version = "0.1.0"
-description = "Add your description here"
+description = "Pixel-Grafiken für das Aufgaben-Tool: Kuh-Sprites, Dock-Symbole, Favicon"
 readme = "README.md"
 authors = [
-    { name = "Levin Rüßmann", email = "Levin13c@gmail.com" }
+    { name = "Levin Rüßmann", email = "LevinTheDoctor@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
