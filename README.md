@@ -12,8 +12,8 @@ sofort von selbst.
 
 > **Alle geplanten Phasen sind abgeschlossen.** Tickets lassen sich im Browser
 > und in Neovim bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop,
-> der Kalender zeigt Termine und Fälligkeiten, Musik läuft im Panel über dem
-> Dock – und darauf fährt eine Kuh Rollschuh.
+> der Kalender zeigt Termine und Fälligkeiten, das Musik-Panel ist mit deinem
+> Spotify-Konto verbunden – und auf dem Dock fährt eine Kuh Rollschuh.
 
 ---
 
@@ -245,43 +245,78 @@ nicht jedes Speichern eine Datei umbenennt.
 
 ### Musik
 
-Das Musik-Symbol im Dock klappt ein Panel mit dem offiziellen
-**Spotify-Embed** auf.
+Das Musik-Symbol im Dock klappt ein Panel auf, das mit deinem **Spotify-Konto**
+verbunden ist. Es zeigt, was gerade läuft – Cover, Titel, Interpret und
+Fortschritt – und steuert die Wiedergabe auf dem Gerät, das Spotify ohnehin
+gerade benutzt: Handy, Rechner, Lautsprecher.
 
-Im Tool wird **kein Konto verknüpft** – es gibt keinen API-Schlüssel und keine
-Anmeldung. Das `iframe` zeigt Spotifys eigene Seite, und die erkennt dich an
-deinem Browser-Login.
+Es ist bewusst **kein eingebetteter Player**, sondern eine Fernbedienung für
+deine laufende Spotify-Sitzung. Die Musik kommt weiter aus der Spotify-App;
+das Tool sagt ihr nur, was sie tun soll.
 
-#### Warum steht da „Preview"?
+#### Einrichten (einmalig)
 
-Das Embed spielt 30-Sekunden-Ausschnitte, solange es deine Spotify-Sitzung
-nicht sieht. Drei Dinge müssen zusammenkommen, damit volle Titel laufen:
+1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
+   eine App anlegen. Das ist kostenlos und braucht keinen Antrag – du meldest
+   dich mit deinem normalen Spotify-Konto an und klickst *Create app*.
+2. Als **Redirect URI** genau das eintragen:
+   ```
+   http://127.0.0.1:5174/api/spotify/callback
+   ```
+   Spotify erlaubt `http` nur für die Loopback-Adresse – deshalb `127.0.0.1`
+   und ausdrücklich **nicht** `localhost`.
+3. Unter *Which API/SDKs are you planning to use?* die **Web API** ankreuzen.
+4. Die **Client ID** kopieren und in `data/settings.md` eintragen:
+   ```yaml
+   spotifyClientId: 0123456789abcdef0123456789abcdef
+   ```
+5. Im Tool das Musik-Panel öffnen und **„Mit Spotify verbinden"** klicken.
 
-1. **Spotify Premium.** Ohne Premium gibt es im Embed grundsätzlich nur
-   Ausschnitte – daran lässt sich von außen nichts ändern.
-2. **Angemeldet bei open.spotify.com im selben Browser.** Das Tool reicht
-   nichts weiter; der Rahmen liest deine Sitzung selbst.
-3. **Der Rahmen muss an seine Cookies kommen.** Chrome und Brave geben einem
-   fremden Rahmen seine eigenen Cookies nur noch heraus, wenn er sie über die
-   Storage Access API anfordern darf. Das Tool gestattet das über
-   `allow="… storage-access"` am `iframe`. In **Brave** blockieren die Shields
-   trotzdem noch: Für `127.0.0.1` die Shields herunterfahren oder unter
-   *Einstellungen → Shields → Cookies* Drittanbieter-Cookies zulassen.
+Das Client-**Secret** wird nicht gebraucht und darf auch nirgends eingetragen
+werden. Das Tool nutzt **PKCE**: Bei diesem Verfahren ist die Client-ID
+öffentlich, und der Code-Tausch wird stattdessen mit einem pro Anmeldung
+gewürfelten Geheimnis abgesichert. Genau dafür wurde PKCE erfunden – für
+Anwendungen, die auf einem fremden Rechner laufen und ein Secret gar nicht
+geheim halten könnten.
 
-Klappt es nicht oder willst du gar kein Premium: Unter dem Player steht
-**„In Spotify öffnen"** – das führt dieselbe Playlist in der Spotify-App oder
-im Web-Player auf, wo sie normal läuft. Das Tool bleibt daneben offen. Die Adresse kommt aus `spotifyPlaylist` in
-`data/settings.md` und wird mitverfolgt – änderst du sie in Neovim, wechselt
-der Player sofort. Kein API-Schlüssel, keine Anmeldung im Tool.
+#### Was das Tool darf
 
-Das Panel wird beim Zuklappen nur zusammengefaltet, nicht abgebaut: **Die
-Wiedergabe läuft weiter**, während du in Tickets, Matrix oder Kalender
-arbeitest. Genau deshalb ist Musik auch kein eigener Bereich – ein Wechsel
-würde den Player sonst jedes Mal neu starten.
+Angefragt werden nur drei Rechte, und zwar genau die, die das Panel braucht:
 
-Aus der Adresse werden nur Typ und ID gelesen und gegen enge Muster geprüft;
-die Adresse fürs `iframe` baut das Tool danach selbst zusammen. Aus
-`settings.md` kann also nichts Ungeprüftes in die Seite gelangen.
+| Recht | Wofür |
+|---|---|
+| `user-read-playback-state` | Welches Gerät ist aktiv? |
+| `user-read-currently-playing` | Was läuft gerade? |
+| `user-modify-playback-state` | Play, Pause, vor, zurück |
+
+Dein Passwort sieht das Tool nie – die Anmeldung läuft auf Spotifys eigener
+Seite. Den Zugriff kannst du jederzeit unter
+[Apps in deinem Spotify-Konto](https://www.spotify.com/account/apps/) wieder
+entziehen, oder im Panel auf **„Trennen"** klicken.
+
+#### Wo die Zugangsdaten liegen
+
+Der Refresh-Token landet in `prodtool/.local/spotify.json`, nur für dich
+lesbar. Dieser Ordner steht in der `.gitignore` – **nicht** unter `data/`, denn
+das wird mitversioniert, und ein Token gehört niemals in ein Repository.
+
+#### Ohne Premium
+
+Anzeigen funktioniert mit jedem Konto. **Steuern** – Play, Pause, vor, zurück –
+lässt Spotify nur mit Premium zu; die Schaltflächen sind dann ausgegraut und
+das Panel sagt warum.
+
+#### Wenn nichts angezeigt wird
+
+Spotify kennt nur Geräte, auf denen die App gerade läuft. Steht dort „Gerade
+läuft nichts", öffne Spotify auf dem Handy oder Rechner und spiel kurz etwas
+an – danach taucht das Gerät im Panel unter dem Gerätesymbol auf, und du
+kannst die Wiedergabe von dort aus übernehmen.
+
+Abgefragt wird nur, solange das Panel offen **und** der Tab sichtbar ist –
+alle vier Sekunden während der Wiedergabe, sonst seltener. Im Hintergrund
+weiterzufragen wäre verschenkte Last und liefe irgendwann in Spotifys
+Anfragegrenze.
 
 ### Links
 
@@ -380,11 +415,16 @@ Das Routing-Kapitel ist das Nützlichste.
 
 ```markdown
 ---
+spotifyClientId: 0123456789abcdef0123456789abcdef
 spotifyPlaylist: https://open.spotify.com/playlist/…
 sounds: true
 kuhSachen: [hut, brille]
 ---
 ```
+
+`spotifyClientId` ist kein Geheimnis (siehe [Musik](#musik)). Der eigentliche
+Zugangs-Token liegt getrennt davon in `prodtool/.local/spotify.json` und wird
+nicht mitversioniert.
 
 ### Robustheit
 
@@ -517,7 +557,7 @@ Details in [`Assets/README.md`](Assets/README.md).
 | 1 | Pixel-Optik, Dock, Kuh, Tickets mit Vim-Editor und Vorschau | ✅ fertig |
 | 2 | Eisenhower-Matrix mit Drag & Drop, Favicon | ✅ fertig |
 | 3 | Kalender: Monat + Woche, fällige Tickets | ✅ fertig |
-| 5 | Spotify-Embed aus `settings.md` | ✅ fertig |
+| 5 | Spotify: Konto verbinden, Jetzt-läuft-Anzeige, Fernbedienung | ✅ fertig |
 
 Phase 4 (Pixel-Kuh) wurde in Phase 1 vorgezogen und mit den Quadranten-Icons in
 Phase 2 abgeschlossen.

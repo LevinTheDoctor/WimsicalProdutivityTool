@@ -33,6 +33,7 @@
 | Editor    | CodeMirror 6 + `@replit/codemirror-vim`                  |
 | Vorschau  | `react-markdown` + `remark-gfm`                          |
 | Datum     | `date-fns` (Locale `de`)                                 |
+| Spotify   | Web-API, OAuth mit PKCE – ohne Client-Secret, ohne Bibliothek |
 | Assets    | Python + Pillow (einmaliger Generator, PNGs werden committet) |
 
 ## Ordnerstruktur
@@ -50,11 +51,17 @@ WimsicalProdutivityTool/
    │  ├─ index.ts             # Hono-Routen
    │  ├─ paths.ts             # Pfadauflösung + Path-Traversal-Schutz
    │  ├─ watcher.ts           # chokidar → SSE
-   │  └─ repositories/
-   │     ├─ markdown.ts
-   │     ├─ TicketRepository.ts
-   │     ├─ EventRepository.ts
-   │     └─ SettingsRepository.ts
+   │  ├─ repositories/
+   │  │  ├─ markdown.ts
+   │  │  ├─ TicketRepository.ts
+   │  │  ├─ EventRepository.ts
+   │  │  ├─ LinkRepository.ts
+   │  │  └─ SettingsRepository.ts
+   │  └─ spotify/
+   │     ├─ auth.ts             # OAuth mit PKCE
+   │     ├─ tokenSpeicher.ts    # Token nach .local/, nie nach data/
+   │     ├─ api.ts              # Web-API, auf eigene Typen übersetzt
+   │     └─ routen.ts
    ├─ shared/types.ts         # geteilte Typen für Frontend und Backend
    ├─ src/
    │  ├─ shared/              # api.ts, useStream.ts, sound.ts, ansichten.ts
@@ -65,7 +72,8 @@ WimsicalProdutivityTool/
    │     ├─ eisenhower/       # Brett, Ablagefelder, ziehbare Karten
    │     ├─ calendar/         # Modell, Monats- und Wochenansicht, Formular
    │     ├─ links/            # Lesezeichen-Speicher
-   │     └─ spotify
+   │     └─ spotify/          # Panel, Hook, Statusanzeige
+   ├─ .local/                 # Spotify-Token (gitignoriert)
    └─ data/
       ├─ tickets/             # T-0001-kurztitel.md
       ├─ events/              # 2026-10-02-kurztitel.md
@@ -113,6 +121,8 @@ nicht verändern.
 - `GET/POST /api/events`, `GET/PATCH/DELETE /api/events/:id`
 - `GET/POST /api/links`, `PATCH/DELETE /api/links/:id`
 - `GET/PATCH /api/settings`
+- `GET /api/spotify/status`, `/login`, `/callback`, `/aktuell`, `/geraete`;
+  `POST /api/spotify/steuerung`, `/geraet`, `/logout`
 - `GET /api/stream` (Server-Sent Events für Dateiänderungen)
 - Eingaben serverseitig mit `zod` validieren. IDs nie direkt als Pfad verwenden:
   erst Format prüfen, dann `sichererPfad()` aus `server/paths.ts`.
@@ -148,10 +158,11 @@ nicht verändern.
   ist die Vorlage. Sprite-Sheets für `idle`, `rollen`, `freuen`, `schlafen`,
   hochskaliert mit `Image.NEAREST`. Die Quadranten-Icons und das Favicon kamen
   mit Phase 2 dazu.
-- **Phase 5 – Spotify** ✔ Offizielles Embed per `iframe`, Playlist-URL aus
-  `data/settings.md`, einklappbares Panel über dem Dock. Kein API-Schlüssel.
-  Musik ist **kein Bereich**, sondern ein Schalter: Als eigene Ansicht bräche
-  die Wiedergabe bei jedem Wechsel ab.
+- **Phase 5 – Spotify** ✔ **Echte Kontoanbindung** statt Embed: OAuth mit PKCE
+  über das Backend, Jetzt-läuft-Anzeige und Fernbedienung (Play, Pause, vor,
+  zurück, Gerätewahl) über die Web-API. Client-ID in `data/settings.md`, der
+  Refresh-Token getrennt davon in `prodtool/.local/` (gitignoriert). Musik ist
+  **kein Bereich**, sondern ein Schalter im Dock.
 
 ## Fallstricke, die schon einmal weh getan haben
 
@@ -179,11 +190,15 @@ nicht verändern.
   `09:30` als Zahl. Nur reine ISO-Daten werden beim Schreiben entquotet.
 - **`hostname.endsWith('spotify.com')` ist keine Domainprüfung** – darauf passt
   auch `boesespotify.com`. Es muss die Domain selbst oder eine echte Subdomain sein.
-- **Ein fremder Rahmen bekommt seine Cookies nur mit `allow="storage-access"`.**
-  Ohne den Eintrag sieht das Spotify-Embed die Anmeldung nicht und schaltet auf
-  30-Sekunden-Vorschau. Notwendig, aber nicht hinreichend: Premium und ein
-  Login im selben Browser braucht es weiterhin, und Braves Shields blockieren
-  zusätzlich.
+- **Das Spotify-Embed war eine Sackgasse.** Ohne Premium spielt es
+  grundsätzlich nur 30-Sekunden-Ausschnitte, und selbst mit Premium hängt es an
+  Drittanbieter-Cookies, die Chrome und Brave einschränken. Ersetzt durch eine
+  echte Kontoanbindung über die Web-API.
+- **Zugangsdaten gehören nicht nach `data/`.** Der Ordner wird mitversioniert.
+  Der Spotify-Refresh-Token liegt in `prodtool/.local/`, das die `.gitignore`
+  ausschließt; die Datei bekommt zusätzlich `0600`.
+- **Spotify erlaubt `http` nur für die Loopback-Adresse** – als Redirect-URI
+  also `127.0.0.1` und ausdrücklich nicht `localhost`.
 - **Ein `iframe` lädt nie, wenn es seine Adresse bekommt, bevor es gezeichnet
   wurde.** Chrome hält es dann für unsichtbar und holt die Anfrage auch später
   nicht nach. Dasselbe gilt für `loading="lazy"` in einem zugeklappten Kasten.
