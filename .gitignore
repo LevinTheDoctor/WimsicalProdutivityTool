@@ -23,6 +23,10 @@ Thumbs.db
 # ins Repository.
 .local/
 
+# Die eigenen Aufgaben, Termine, Links und die Spotify-Client-ID. Beim ersten
+# Start entsteht der Ordner aus prodtool/data.beispiel/.
+prodtool/data/
+
 # Logs
 *.log
 npm-debug.log*

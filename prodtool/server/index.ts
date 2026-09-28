@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises'
+import { access, cp, mkdir } from 'node:fs/promises'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
@@ -9,7 +9,7 @@ import {
   type CalendarEvent,
   type Ticket,
 } from '../shared/types.ts'
-import { DATA_DIR, EVENTS_DIR, LINKS_DIR, TICKETS_DIR } from './paths.ts'
+import { BEISPIEL_DIR, DATA_DIR, EVENTS_DIR, LINKS_DIR, TICKETS_DIR } from './paths.ts'
 import * as EventRepository from './repositories/EventRepository.ts'
 import * as LinkRepository from './repositories/LinkRepository.ts'
 import * as SettingsRepository from './repositories/SettingsRepository.ts'
@@ -344,8 +344,25 @@ app.get('/api/stream', (c) => {
   })
 })
 
-/** Legt die Datenverzeichnisse an, falls sie beim ersten Start noch fehlen. */
+/**
+ * Legt die Datenverzeichnisse an, falls sie beim ersten Start noch fehlen.
+ *
+ * Fehlt `data/` ganz – also direkt nach dem Klonen –, wird einmalig die
+ * Vorlage aus `data.beispiel/` hineinkopiert. Danach gehört der Ordner dem
+ * Nutzer allein; das Tool fasst ihn nie wieder von sich aus an.
+ */
 async function stelleDatenverzeichnisseSicher(): Promise<void> {
+  try {
+    await access(DATA_DIR)
+  } catch {
+    try {
+      await cp(BEISPIEL_DIR, DATA_DIR, { recursive: true })
+      console.log('[api] data/ aus data.beispiel/ angelegt')
+    } catch {
+      // Ohne Vorlage geht es auch – dann eben mit leeren Listen.
+    }
+  }
+
   // `recursive: true` ist idempotent – kein Fehler, wenn der Ordner existiert.
   for (const verzeichnis of [DATA_DIR, TICKETS_DIR, EVENTS_DIR, LINKS_DIR]) {
     await mkdir(verzeichnis, { recursive: true })

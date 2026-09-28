@@ -1,19 +1,36 @@
 # Aufgaben-Tool 🐄
 
-Ein lokales Produktivitäts-Tool für die Arbeit als Anwendungsentwickler: Tickets,
-Eisenhower-Matrix, Kalender, Musik – und eine Pixel-Kuh auf Rollschuhen, die über den
-unteren Bildschirmrand rollt.
+Ein lokales Produktivitäts-Tool in Pixel-Optik: Tickets, Eisenhower-Matrix,
+Kalender, Lesezeichen, Spotify – und eine Kuh auf Rollschuhen, die auf dem Dock
+hin und her fährt.
 
-Das Tool läuft **vollständig lokal**, braucht **keine Installation mit Adminrechten**,
-**keine Datenbank** und **kein Internet**. Alle Daten liegen als ganz normale
-Markdown-Dateien auf der Festplatte – lesbar, versionierbar und jederzeit direkt in
-Neovim bearbeitbar. Ändert sich eine Datei im Editor, aktualisiert sich die Oberfläche
-sofort von selbst.
+![Ticketliste mit geöffnetem Markdown-Editor](docs/tickets.jpg)
 
-> **Alle geplanten Phasen sind abgeschlossen.** Tickets lassen sich im Browser
-> und in Neovim bearbeiten, die Eisenhower-Matrix sortiert sie per Drag & Drop,
-> der Kalender zeigt Termine und Fälligkeiten, das Musik-Panel ist mit deinem
-> Spotify-Konto verbunden – und auf dem Dock fährt eine Kuh Rollschuh.
+**Alle Daten sind Markdown-Dateien.** Kein Konto, keine Cloud, keine Datenbank –
+lesbar, mit `grep` durchsuchbar, mit `git` versionierbar und jederzeit direkt in
+Neovim bearbeitbar. Speicherst du dort eine Datei, aktualisiert sich die
+Oberfläche im selben Moment.
+
+Gebaut für einen Arbeitsrechner **ohne Adminrechte**: Es braucht nur Node und
+npm, startet mit einem einzigen Befehl und bindet ausschließlich an
+`127.0.0.1`.
+
+```bash
+cd prodtool
+npm install
+npm run dev          # → http://127.0.0.1:5173
+```
+
+<table>
+<tr>
+<td width="50%"><img src="docs/matrix.jpg" alt="Eisenhower-Matrix mit Drag &amp; Drop"></td>
+<td width="50%"><img src="docs/kalender.jpg" alt="Wochenansicht des Kalenders"></td>
+</tr>
+<tr>
+<td>Eisenhower-Matrix – Karten am Griff ziehen</td>
+<td>Kalender – Termine und fällige Tickets</td>
+</tr>
+</table>
 
 ---
 
@@ -22,6 +39,7 @@ sofort von selbst.
 - [Warum so gebaut](#warum-so-gebaut)
 - [Setup unter Windows](#setup-unter-windows)
 - [Setup unter macOS / Linux](#setup-unter-macos--linux)
+- [Wo deine Daten liegen](#wo-deine-daten-liegen)
 - [Bedienung](#bedienung)
 - [Datenformat](#datenformat)
 - [Architektur](#architektur)
@@ -30,6 +48,7 @@ sofort von selbst.
 - [Asset-Generierung zu Hause](#asset-generierung-zu-hause)
 - [Fahrplan](#fahrplan)
 - [Problemlösung](#problemlösung)
+- [Lizenz](#lizenz)
 
 ---
 
@@ -139,6 +158,27 @@ Identisch – es gibt keine plattformspezifischen Skripte.
 
 ---
 
+## Wo deine Daten liegen
+
+Beim ersten Start entsteht `prodtool/data/` aus der mitgelieferten Vorlage
+`prodtool/data.beispiel/`. Ab dann gehört der Ordner dir allein – das Tool
+kopiert nie wieder etwas hinein.
+
+`data/` ist **absichtlich nicht im Repository**: Dort stehen deine Aufgaben,
+Termine, Lesezeichen und deine Spotify-Client-ID. Wenn du eine Historie deiner
+Aufgaben möchtest, leg in `prodtool/data/` einfach ein eigenes Git-Repository
+an – das bleibt von diesem hier unabhängig.
+
+Ebenfalls ausgeschlossen: `prodtool/.local/` mit dem Spotify-Token.
+
+| Ordner | Im Repository? | Inhalt |
+|---|---|---|
+| `prodtool/data.beispiel/` | ja | Vorlage mit je einem Beispiel |
+| `prodtool/data/` | nein | deine echten Daten |
+| `prodtool/.local/` | nein | Spotify-Zugangsdaten |
+
+---
+
 ## Bedienung
 
 ### Das Dock
@@ -176,8 +216,8 @@ ein kurzes Briefing: was heute ansteht, was überfällig ist, was im Quadranten
 
 **Ein Klick öffnet den Ankleide-Kasten.** Sie kann Hut, Sonnenbrille,
 Kopfhörer und einen Kaffeebecher tragen; die Auswahl landet als `kuhSachen` in
-`data/settings.md`. Die Kopfhörer setzt sie von selbst auf, solange das
-Musik-Panel offen ist – und nimmt sie wieder ab, wenn du es zuklappst.
+`data/settings.md`. Die Kopfhörer setzt sie von selbst auf, sobald wirklich
+Musik läuft – und nimmt sie wieder ab, wenn die Wiedergabe endet.
 
 Jedes Kleidungsstück ist eine eigene Sprite-Ebene mit derselben Bewegung wie
 die Kuh, keine fertig kombinierte Zeichnung. Ihr Verhalten ist eine
@@ -483,17 +523,20 @@ WimsicalProdutivityTool/
 │     ├─ palette.py           # Farbpalette, passend zum Dracula-Theme
 │     └─ cow_sprites.py       # Sprite-Generator (Phase 4)
 └─ prodtool/                  # Projektwurzel – hier läuft npm
-   ├─ data/                   # ← deine Daten
+   ├─ data/                   # ← deine Daten (nicht im Repository)
    │  ├─ tickets/
    │  ├─ events/
    │  ├─ links/
    │  └─ settings.md
+   ├─ data.beispiel/          # Vorlage, aus der data/ beim ersten Start entsteht
+   ├─ .local/                 # Spotify-Token (nicht im Repository)
    ├─ shared/types.ts         # geteilte Typen (Frontend + Backend)
    ├─ server/
    │  ├─ index.ts             # Hono-Routen, bindet an 127.0.0.1:5174
    │  ├─ paths.ts             # Pfadauflösung, Traversal-Schutz, slugify
    │  ├─ watcher.ts           # chokidar → SSE-Verteilung
-   │  └─ repositories/        # als Einzige mit Dateisystem-Zugriff
+   │  ├─ repositories/        # als Einzige mit Dateisystem-Zugriff
+   │  └─ spotify/             # OAuth mit PKCE, Web-API, Routen
    ├─ src/
    │  ├─ App.tsx              # Shell
    │  ├─ index.css            # Tailwind v4, Dracula-Tokens, Pixel-Bausteine
@@ -505,7 +548,7 @@ WimsicalProdutivityTool/
    │     ├─ calendar/         # Datumsmodell, Monat, Woche, Terminformular
    │     ├─ links/            # Lesezeichen-Speicher
    │     ├─ mascot/           # Kuh, Physik, Briefing, Ankleide-Kasten
-   │     └─ spotify/          # Embed-Adresse und einklappbares Panel
+   │     └─ spotify/          # Panel und Abfrage der Wiedergabe
    └─ public/
       ├─ favicon.png          # Pixel-Kuhkopf, generiert
       └─ sprites/             # generierte Pixel-Grafiken (eingecheckt)
@@ -598,3 +641,14 @@ Datenänderungen ist allein der SSE-Live-Sync zuständig.
 **Die Pixel-Schrift fehlt.**
 Sie kommt als npm-Paket `@fontsource/press-start-2p` und wird mitgebündelt – ein
 `npm install` genügt, kein manueller Download.
+
+---
+
+## Lizenz
+
+[MIT](LICENSE) – mach damit, was du willst.
+
+Die Pixel-Grafiken sind eigene Zeichnungen und stehen unter derselben Lizenz.
+Die Schrift „Press Start 2P" stammt von CodeMan38 und steht unter der
+[SIL Open Font License](https://openfontlicense.org/); sie wird als
+npm-Paket `@fontsource/press-start-2p` eingebunden.

@@ -15,6 +15,15 @@ const serverVerzeichnis = path.dirname(dieseDatei)
 export const PROJEKT_WURZEL = path.resolve(serverVerzeichnis, '..')
 
 export const DATA_DIR = path.join(PROJEKT_WURZEL, 'data')
+
+/**
+ * Vorlage für den allerersten Start.
+ *
+ * `data/` selbst wird nicht mitversioniert – dort stehen die eigenen Aufgaben
+ * und die Spotify-Client-ID. Damit das Tool nach dem Klonen trotzdem nicht mit
+ * leeren Listen begrüßt, liegt daneben eine committete Kopie mit Beispielen.
+ */
+export const BEISPIEL_DIR = path.join(PROJEKT_WURZEL, 'data.beispiel')
 export const TICKETS_DIR = path.join(DATA_DIR, 'tickets')
 export const EVENTS_DIR = path.join(DATA_DIR, 'events')
 export const LINKS_DIR = path.join(DATA_DIR, 'links')
