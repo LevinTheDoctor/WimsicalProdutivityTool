@@ -116,7 +116,6 @@ export default function App() {
         legtTicketAn={daten.laeuftAnlegen}
         musikOffen={musikOffen}
         schalteMusik={() => setMusikOffen((vorher) => !vorher)}
-        playlist={settings.spotifyPlaylist}
         kuhSachen={settings.kuhSachen}
         speichereKuhSachen={(sachen) => void speichereSettings({ kuhSachen: sachen })}
         tickets={daten.tickets}

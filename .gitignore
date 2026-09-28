@@ -19,6 +19,10 @@ Thumbs.db
 *.swp
 *.swo
 
+# Zugangsdaten: Der Spotify-Refresh-Token liegt hier und gehört niemals
+# ins Repository.
+.local/
+
 # Logs
 *.log
 npm-debug.log*

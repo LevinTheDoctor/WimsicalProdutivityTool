@@ -14,6 +14,7 @@ import * as EventRepository from './repositories/EventRepository.ts'
 import * as LinkRepository from './repositories/LinkRepository.ts'
 import * as SettingsRepository from './repositories/SettingsRepository.ts'
 import * as TicketRepository from './repositories/TicketRepository.ts'
+import { spotifyRouten } from './spotify/routen.ts'
 import { anmelden, starteWatcher } from './watcher.ts'
 
 /**
@@ -30,6 +31,9 @@ const PORT = 5174
 const HOST = '127.0.0.1'
 
 const app = new Hono()
+
+// Spotify bringt genug eigene Begriffe mit, um für sich zu stehen.
+app.route('/api/spotify', spotifyRouten)
 
 /** Lebenszeichen für Skripte und zum schnellen Prüfen im Browser. */
 app.get('/api/health', (c) => c.json({ ok: true }))
@@ -290,6 +294,13 @@ const settingsAenderungSchema = z.object({
   sounds: z.boolean().optional(),
   kuhSachen: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
   spotifyPlaylist: z.string().trim().max(500).nullish(),
+  // 32 Hex-Zeichen – so sieht eine Spotify-Client-ID aus. Kein Geheimnis,
+  // siehe die Erklärung am Typ `Settings`.
+  spotifyClientId: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{32}$/i, 'Eine Spotify-Client-ID hat 32 Hex-Zeichen')
+    .nullish(),
 })
 
 app.get('/api/settings', async (c) => c.json(await SettingsRepository.laden()))

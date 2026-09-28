@@ -5,6 +5,9 @@ import type {
   LinkAenderung,
   Settings,
   SettingsAenderung,
+  SpotifyGeraet,
+  SpotifyStatus,
+  SpotifyWiedergabe,
   Ticket,
   TicketAenderung,
 } from '../../shared/types.ts'
@@ -107,4 +110,20 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(aenderung),
     }),
+
+  spotifyStatus: () => anfrage<SpotifyStatus>('/spotify/status'),
+  spotifyAktuell: () =>
+    anfrage<{ wiedergabe: SpotifyWiedergabe | null }>('/spotify/aktuell'),
+  spotifyGeraete: () => anfrage<{ geraete: SpotifyGeraet[] }>('/spotify/geraete'),
+  spotifySteuerung: (befehl: string, geraetId?: string) =>
+    anfrage<null>('/spotify/steuerung', {
+      method: 'POST',
+      body: JSON.stringify({ befehl, ...(geraetId === undefined ? {} : { geraetId }) }),
+    }),
+  spotifyGeraetWaehlen: (geraetId: string) =>
+    anfrage<null>('/spotify/geraet', {
+      method: 'POST',
+      body: JSON.stringify({ geraetId, spielen: true }),
+    }),
+  spotifyAbmelden: () => anfrage<null>('/spotify/logout', { method: 'POST' }),
 }

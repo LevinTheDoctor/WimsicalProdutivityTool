@@ -32,6 +32,13 @@ const settingsFrontmatter = z.object({
     })
     .optional()
     .catch(undefined),
+  // Die Client-ID der eigenen Spotify-App. Kein Geheimnis (siehe shared/types).
+  spotifyClientId: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{32}$/i, 'Eine Spotify-Client-ID hat 32 Hex-Zeichen')
+    .optional()
+    .catch(undefined),
   sounds: z.boolean().catch(true),
   // Was die Kuh trägt. Unbekannte Namen stören nicht – das Frontend zeigt
   // nur, was es als Sprite auch wirklich gibt.
@@ -79,9 +86,14 @@ export async function speichern(aenderung: SettingsAenderung): Promise<Settings>
     if (aenderung.spotifyPlaylist === null) delete neu.spotifyPlaylist
     else neu.spotifyPlaylist = aenderung.spotifyPlaylist
   }
+  if (aenderung.spotifyClientId !== undefined) {
+    if (aenderung.spotifyClientId === null) delete neu.spotifyClientId
+    else neu.spotifyClientId = aenderung.spotifyClientId
+  }
 
   const daten: Record<string, unknown> = { sounds: neu.sounds, kuhSachen: neu.kuhSachen }
   if (neu.spotifyPlaylist !== undefined) daten.spotifyPlaylist = neu.spotifyPlaylist
+  if (neu.spotifyClientId !== undefined) daten.spotifyClientId = neu.spotifyClientId
 
   await schreiben(SETTINGS_DATEI, daten, body)
   return neu

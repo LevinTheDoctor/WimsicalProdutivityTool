@@ -19,8 +19,6 @@ interface DockProps {
   legtTicketAn: boolean
   musikOffen: boolean
   schalteMusik: () => void
-  /** Playlist-Adresse aus `data/settings.md`. */
-  playlist: string | undefined
   /** Gespeicherte Anziehsachen der Kuh. */
   kuhSachen: string[]
   speichereKuhSachen: (sachen: string[]) => void
@@ -44,7 +42,6 @@ export function Dock({
   legtTicketAn,
   musikOffen,
   schalteMusik,
-  playlist,
   kuhSachen,
   speichereKuhSachen,
   tickets,
@@ -52,10 +49,13 @@ export function Dock({
   bewegungErlaubt,
 }: DockProps) {
   const [ankleidenOffen, setAnkleidenOffen] = useState(false)
+  // Ob gerade wirklich etwas läuft – das meldet das Musik-Panel von sich aus.
+  const [musikLaeuft, setMusikLaeuft] = useState(false)
 
-  // Zur Musik setzt sie automatisch die Kopfhörer auf – ohne dass das in
-  // den Einstellungen landet.
-  const automatisch = musikOffen ? ['kopfhoerer'] : []
+  // Sobald Musik läuft, setzt sie die Kopfhörer auf – ohne dass das in den
+  // Einstellungen landet. Das offene Panel allein genügt nicht: Entscheidend
+  // ist, ob tatsächlich etwas spielt.
+  const automatisch = musikLaeuft ? ['kopfhoerer'] : []
   const getragen = [...new Set([...kuhSachen, ...automatisch])]
   const leisteRef = useRef<HTMLDivElement | null>(null)
 
@@ -86,7 +86,7 @@ export function Dock({
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center pb-4">
       {/* Das Musik-Panel sitzt über der Leiste, aber außerhalb des Bereichs,
           in dem die Kuh läuft – sonst stünde sie auf dem Panel statt auf dem Dock. */}
-      <MusikPanel offen={musikOffen} playlist={playlist} />
+      <MusikPanel offen={musikOffen} beiWiedergabe={setMusikLaeuft} />
 
       <KuhEditor
         offen={ankleidenOffen}

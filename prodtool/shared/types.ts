@@ -100,8 +100,16 @@ export type Anziehsache = string
 
 /** Einstellungen aus `data/settings.md` (Frontmatter). */
 export interface Settings {
-  /** Vollständige Spotify-Playlist-URL, wird in ein Embed umgewandelt. */
+  /** Vollständige Spotify-Playlist-URL – womit „Abspielen" startet. */
   spotifyPlaylist?: string
+  /**
+   * Client-ID der eigenen Spotify-App.
+   *
+   * Kein Geheimnis: Bei PKCE ist die Client-ID öffentlich, abgesichert wird
+   * der Ablauf über ein pro Anmeldung gewürfeltes Geheimnis. Sie darf deshalb
+   * in `settings.md` stehen.
+   */
+  spotifyClientId?: string
   /** Globaler Schalter für die Oberflächen-Töne. */
   sounds: boolean
   /** Welche Anziehsachen die Kuh trägt. */
@@ -111,6 +119,7 @@ export interface Settings {
 /** Teiländerung an den Einstellungen. */
 export interface SettingsAenderung {
   spotifyPlaylist?: string | null
+  spotifyClientId?: string | null
   sounds?: boolean
   kuhSachen?: Anziehsache[]
 }
@@ -126,6 +135,43 @@ export interface CalendarEventAenderung {
   ende?: string | null
   ort?: string | null
   body?: string
+}
+
+/** Wie es um die Spotify-Anmeldung steht. */
+export interface SpotifyStatus {
+  /** Ist eine Client-ID hinterlegt? */
+  eingerichtet: boolean
+  /** Liegt eine gültige Anmeldung vor? */
+  verbunden: boolean
+  /** Anzeigename des angemeldeten Kontos. */
+  konto?: string
+  /** Steuerung (Play, Pause, Weiter) setzt Premium voraus. */
+  premium?: boolean
+  /** Adresse, auf die zur Anmeldung weitergeleitet wird. */
+  anmeldeAdresse?: string
+}
+
+/** Was gerade läuft. `null` im Feld `titel` heißt: nichts aktiv. */
+export interface SpotifyWiedergabe {
+  laeuft: boolean
+  titel: string
+  interpret: string
+  album: string
+  coverUrl?: string
+  dauerMs: number
+  positionMs: number
+  /** Link auf den Titel bei Spotify. */
+  url?: string
+  /** Name des Geräts, auf dem gerade abgespielt wird. */
+  geraet?: string
+}
+
+/** Ein Gerät, auf das die Wiedergabe umgelegt werden kann. */
+export interface SpotifyGeraet {
+  id: string
+  name: string
+  typ: string
+  aktiv: boolean
 }
 
 /** Welche Datenquelle sich geändert hat – Nutzlast der SSE-Nachrichten. */

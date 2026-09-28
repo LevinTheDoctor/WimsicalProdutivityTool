@@ -37,9 +37,10 @@ export function useSettings(): SettingsZugriff {
   useStream('settings', () => void laden())
 
   const speichern = useCallback(async (aenderung: SettingsAenderung) => {
-    // Sofort übernehmen, damit die Oberfläche nicht auf die Platte wartet;
-    // der Live-Sync bestätigt gleich darauf.
-    setSettings((vorher) => ({ ...vorher, ...aenderung, spotifyPlaylist: vorher.spotifyPlaylist }))
+    // Kein optimistisches Vorwegnehmen: Der Server liefert die fertigen
+    // Einstellungen zurück, und die Runde über 127.0.0.1 ist ohnehin kaum
+    // messbar. Eine Teiländerung kann `null` zum Löschen enthalten – die
+    // ließe sich gar nicht sinnvoll in den Zustand mischen.
     setSettings(await api.settingsAendern(aenderung))
   }, [])
 
